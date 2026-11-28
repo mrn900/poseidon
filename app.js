@@ -919,7 +919,7 @@ async function callClientGeminiJson(systemPromptText, userPromptText, maxTokens 
           temperature: 0.35,
           maxOutputTokens: Math.max(Number(maxTokens) || 2048, 8192),
           responseMimeType: 'application/json',
-          ...(mName === 'gemini-3-flash-preview' ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+          thinkingConfig: { includeThoughts: true }
         },
         safetySettings
       };
@@ -1200,7 +1200,7 @@ async function directAutonomousGeminiChat(userMessage, images = [], signal = nul
       contents: recent,
       generationConfig: {
         temperature: 0.85,
-        ...(mName === 'gemini-3-flash-preview' ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+        thinkingConfig: { includeThoughts: true }
       },
       safetySettings
     };
@@ -1285,7 +1285,7 @@ async function directAutonomousGeminiChat(userMessage, images = [], signal = nul
       contents: recent,
       generationConfig: {
         temperature: 0.85,
-        ...(mName === 'gemini-3-flash-preview' ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+        thinkingConfig: { includeThoughts: true }
       },
       safetySettings
     };
@@ -1331,7 +1331,7 @@ async function directAutonomousGeminiChat(userMessage, images = [], signal = nul
           signal: signal || undefined,
           body: JSON.stringify({
             model: gModel,
-            max_tokens: 1400,
+            max_tokens: 8192,
             temperature: 0.85,
             messages: [{ role: 'system', content: compactSys }, ...groqMsgs]
           })
@@ -1759,6 +1759,17 @@ async function send(text) {
                 bubble.innerHTML = 'The waters encountered resistance: ' + esc(data.error);
                 bubble.classList.add('error');
                 return;
+              }
+              if (data.thought) {
+                t._thought = (t._thought || '') + data.thought;
+                let box = t.querySelector('.m-thought-box');
+                if (!box) {
+                  box = document.createElement('details');
+                  box.className = 'm-thought-box';
+                  box.innerHTML = '<summary>Poseidon\'s reasoning</summary><div class="m-thought-body"></div>';
+                  bubble.parentNode.insertBefore(box, bubble);
+                }
+                box.querySelector('.m-thought-body').innerHTML = md(t._thought);
               }
               if (data.text) {
                 if (!streamStarted) {
