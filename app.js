@@ -420,10 +420,87 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
           <span class="copy-txt">Copy</span>
         </button>
         ${extraButtonsHtml}
+        <button class="copy-btn del-msg-btn" title="Delete message" type="button">
+          <svg class="copy-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          <span>Delete</span>
+        </button>
       </div>
     </div>`;
 
   const copyBtn = el.querySelector('.main-copy-btn');
+  const delBtn = el.querySelector('.del-msg-btn');
+  if (delBtn) {
+    delBtn.onclick = async (e) => {
+      e.stopPropagation();
+      const targetTs = Number(el.dataset.ts || 0);
+      const rawSnippet = (el._rawText || '').slice(0, 80);
+      let removedObj = null;
+      let removedIdx = -1;
+      if (Array.isArray(state.convo)) {
+        for (let i = state.convo.length - 1; i >= 0; i--) {
+          if (Number(state.convo[i].ts) === targetTs && state.convo[i].role === role) {
+            removedObj = state.convo[i];
+            removedIdx = i;
+            state.convo.splice(i, 1);
+            break;
+          }
+        }
+      }
+      el.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+      el.style.opacity = '0';
+      el.style.transform = 'scale(0.98)';
+      setTimeout(() => {
+        el.remove();
+        if (!msgs.querySelector('.m')) welcome();
+      }, 180);
+      saveLocalVault(true);
+      if (!window.location.origin.includes('github.io')) {
+        try {
+          const r = await fetch('/api/message/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ts: targetTs, role, contentSnippet: rawSnippet })
+          });
+          if (r.ok) {
+            const d = await r.json();
+            if (!removedObj && d.removed) { removedObj = d.removed; removedIdx = d.removedIdx; }
+          }
+        } catch {}
+      }
+      if (typeof loadConversations === 'function') loadConversations();
+      // Show Undo toast
+      const host = $('#toastHost');
+      if (host && removedObj) {
+        const ut = document.createElement('div');
+        ut.className = 'toast';
+        ut.style.pointerEvents = 'auto';
+        ut.innerHTML = `<span>Message deleted</span><button type="button" class="toast-undo-btn">Undo</button>`;
+        host.appendChild(ut);
+        const timer = setTimeout(() => ut.remove(), 5500);
+        ut.querySelector('.toast-undo-btn').onclick = async () => {
+          clearTimeout(timer);
+          ut.remove();
+          state.convo = state.convo || [];
+          const ins = (removedIdx >= 0 && removedIdx <= state.convo.length) ? removedIdx : state.convo.length;
+          state.convo.splice(ins, 0, removedObj);
+          saveLocalVault(true);
+          if (!window.location.origin.includes('github.io')) {
+            await fetch('/api/message/restore', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message: removedObj, index: ins })
+            }).catch(() => {});
+          }
+          msgs.innerHTML = '';
+          lastDay = '';
+          state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
+          toast('Message restored', 'teal');
+        };
+      } else {
+        toast('Message deleted', 'teal');
+      }
+    };
+  }
   if (extra && extra.thought) {
     upsertThoughtBox(el, extra.thought, false, null);
   }
@@ -3911,10 +3988,39 @@ function populateSettingsModelDatalist(provider) {
   dl.innerHTML = list.map(m => `<option value="${esc(m.id)}">${esc(m.label)} (${esc(m.tag || '')})</option>`).join('');
 }
 
+function ensureModelInfoTooltip() {
+  let tip = $('#mpInfoTooltip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.id = 'mpInfoTooltip';
+    tip.className = 'mp-info-card hidden';
+    document.body.appendChild(tip);
+  }
+  return tip;
+}
+
+function showModelInfoTooltip(anchorEl, modelObj) {
+  const tip = ensureModelInfoTooltip();
+  tip.innerHTML = `<strong>${esc(modelObj.label || modelObj.id)}</strong><span>${esc(modelObj.desc || 'AI language model')}</span><span class="mp-info-price">${esc(modelObj.costPerChat || '')}${modelObj.priceDetail ? ' · ' + esc(modelObj.priceDetail) : ''}</span>`;
+  tip.classList.remove('hidden');
+  const rect = anchorEl.getBoundingClientRect();
+  const tipW = 290;
+  let left = rect.right + 10;
+  if (left + tipW > window.innerWidth - 12) left = Math.max(12, rect.left - tipW - 10);
+  let top = Math.min(window.innerHeight - tip.offsetHeight - 12, Math.max(12, rect.top - 12));
+  tip.style.left = `${left}px`;
+  tip.style.top = `${top}px`;
+}
+
+function hideModelInfoTooltip() {
+  $('#mpInfoTooltip')?.classList.add('hidden');
+}
+
 function renderModelPopover() {
   const pop = $('#modelPopover');
   const listEl = $('#mpList');
   if (!pop || !listEl) return;
+  hideModelInfoTooltip();
   const cat = _liveModelCatalog || {};
   const ks = cat.keyStatus || state.settings?.keyStatus || {};
   pop.querySelectorAll('#mpTabs button').forEach(b => {
@@ -3930,16 +4036,20 @@ function renderModelPopover() {
   const needsKey = _mpActiveTab !== 'ollama' && !ks[_mpActiveTab] && !window.location.origin.includes('github.io');
   const noticeHtml = needsKey
     ? `<div class="mp-notice"><span>Add your ${_mpActiveTab.toUpperCase()} API key to use these models.</span><button type="button" id="mpAddKeyNow">Add Key</button></div>`
-    : (cat.liveFetched?.[_mpActiveTab] ? `<div class="mp-notice"><span>Synced live from ${_mpActiveTab.toUpperCase()} — always up to date.</span></div>` : '');
-  listEl.innerHTML = noticeHtml + models.map(m => {
+    : (cat.liveFetched?.[_mpActiveTab] ? `<div class="mp-notice"><span>Synced live from ${_mpActiveTab.toUpperCase()} — hover/tap ⓘ for details &amp; cost.</span></div>` : '');
+  listEl.innerHTML = noticeHtml + models.map((m, idx) => {
     const isActive = (curProv === _mpActiveTab && curMod === m.id);
-    return `<button type="button" class="mp-item${isActive ? ' active' : ''}" data-mp-select="${esc(m.id)}">
+    const costLabel = m.costPerChat || m.tag || 'Model';
+    return `<div class="mp-item${isActive ? ' active' : ''}" data-mp-select="${esc(m.id)}">
       <span class="mp-item-main">
-        <span class="mp-item-name">${esc(m.label || m.id)}</span>
-        <span class="mp-item-id">${esc(m.id)}</span>
+        <span class="mp-item-name">${isActive ? '✓ ' : ''}${esc(m.label || m.id)}</span>
+        <span class="mp-item-id">${esc(m.id)}${m.tag ? ' · ' + esc(m.tag) : ''}</span>
       </span>
-      <span class="mp-item-tag">${isActive ? '✓ Active' : esc(m.tag || 'Model')}</span>
-    </button>`;
+      <span class="mp-item-right">
+        <span class="mp-cost-pill">${esc(costLabel)}</span>
+        <button type="button" class="mp-info-btn" data-mp-info="${idx}" aria-label="What this model does">i</button>
+      </span>
+    </div>`;
   }).join('');
   const addKeyBtn = $('#mpAddKeyNow');
   if (addKeyBtn) {
@@ -3949,8 +4059,26 @@ function renderModelPopover() {
       openSettings();
     };
   }
+  listEl.querySelectorAll('[data-mp-info]').forEach(ib => {
+    const mObj = models[Number(ib.dataset.mpInfo)] || {};
+    ib.onmouseenter = () => showModelInfoTooltip(ib, mObj);
+    ib.onmouseleave = () => hideModelInfoTooltip();
+    ib.onclick = (ev) => {
+      ev.stopPropagation();
+      const tip = $('#mpInfoTooltip');
+      if (tip && !tip.classList.contains('hidden') && tip._anchor === ib) {
+        hideModelInfoTooltip();
+        tip._anchor = null;
+      } else {
+        showModelInfoTooltip(ib, mObj);
+        ensureModelInfoTooltip()._anchor = ib;
+      }
+    };
+  });
   listEl.querySelectorAll('[data-mp-select]').forEach(btn => {
-    btn.onclick = async () => {
+    btn.onclick = async (ev) => {
+      if (ev.target.closest('[data-mp-info]')) return;
+      hideModelInfoTooltip();
       const chosenModel = btn.dataset.mpSelect;
       const chosenProv = _mpActiveTab;
       if (needsKey) {
@@ -4050,6 +4178,39 @@ function syncProvider() {
   fetchModelCatalog(false).then(() => populateSettingsModelDatalist(p));
 }
 
+async function refreshSettingsBalances() {
+  const box = $('#sBalancesList');
+  if (!box) return;
+  if (window.location.origin.includes('github.io')) {
+    box.innerHTML = `<div class="bal-row"><div class="bal-left"><strong>Google Gemini</strong><span>GitHub Pages Autonomous Mode</span></div><div class="bal-right"><span class="bal-amt">Free Tier</span><a class="bal-topup" href="https://aistudio.google.com/apikey" target="_blank">Console ↗</a></div></div>`;
+    return;
+  }
+  box.innerHTML = '<div class="bal-row"><div class="bal-left"><span>Checking live provider balances &amp; spend...</span></div></div>';
+  try {
+    const r = await fetch('/api/balances');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    const names = { gemini: 'Google Gemini', openai: 'OpenAI (ChatGPT)', anthropic: 'Anthropic (Claude)', kimi: 'Moonshot (Kimi)', ollama: 'Ollama (Local)' };
+    box.innerHTML = ['gemini', 'openai', 'anthropic', 'kimi', 'ollama'].map(p => {
+      const info = d.providers?.[p] || {};
+      const sub = `${info.status || ''} · Today: ${info.todayRequests || 0} req ($${Number(info.todayUsd || 0).toFixed(3)})`;
+      return `<div class="bal-row">
+        <div class="bal-left">
+          <strong>${esc(names[p] || p)}</strong>
+          <span>${esc(sub)}</span>
+        </div>
+        <div class="bal-right">
+          <span class="bal-amt">${esc(info.balanceText || '')}</span>
+          ${p !== 'ollama' ? `<a class="bal-topup" href="${esc(info.topUpUrl || '#')}" target="_blank" rel="noopener">Top Up / Billing ↗</a>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  } catch {
+    box.innerHTML = '<div class="bal-row"><div class="bal-left"><span>Could not load balance status.</span></div></div>';
+  }
+}
+$('#sCheckBalancesBtn')?.addEventListener('click', refreshSettingsBalances);
+
 function openSettings() {
   const s = state.settings || {};
   $('#sName').value = s.userName || '';
@@ -4061,6 +4222,7 @@ function openSettings() {
   if ($('#sBudgetUsd')) $('#sBudgetUsd').value = lim.dailyBudgetUsd ?? 2.0;
   if ($('#sFallbackGemini')) $('#sFallbackGemini').checked = lim.fallbackToGemini !== false;
   syncProvider();
+  refreshSettingsBalances();
   $('#settingsModal').classList.remove('hidden');
 }
 
@@ -4346,19 +4508,82 @@ function renderDrawerConversations(filterStr = '') {
     const isActive = c.id === state.activeConvoId;
     const lastTs = c.lastActiveTs || (c.updatedAt ? new Date(c.updatedAt).getTime() : 0);
     const agoStr = lastTs ? formatRelativeAgo(lastTs) : (c.updatedAt || '');
+    const rawTitle = (!c.title || c.title === 'New Conversation') && c.preview
+      ? (c.preview.replace(/^\[Mode:[^\]]*\]\s*/i, '').slice(0, 34) + (c.preview.length > 34 ? '…' : ''))
+      : (c.title || 'Conversation');
     return `
-      <button type="button" class="gpt-convo-row ${isActive ? 'active' : ''}" data-id="${esc(c.id)}" title="${lastTs ? 'Last in chat: ' + esc(fmtStamp(lastTs)) : ''}">
+      <div class="gpt-convo-row ${isActive ? 'active' : ''}" data-id="${esc(c.id)}" title="${lastTs ? 'Last in chat: ' + esc(fmtStamp(lastTs)) : ''}">
         <div class="gpt-convo-col">
-          <span class="gpt-convo-title">${esc(c.title || 'Conversation')}</span>
+          <span class="gpt-convo-title">${c.pinned ? '📌 ' : ''}${esc(rawTitle)}</span>
           <span class="gpt-convo-sub">${lastTs ? 'Last: ' + esc(agoStr) : esc(c.updatedAt || '')} · ${c.messageCount || 0} msgs</span>
         </div>
-      </button>
+        <div class="convo-row-actions">
+          <button type="button" class="convo-act-btn" data-cact="pin" title="${c.pinned ? 'Unpin chat' : 'Pin chat'}">
+            <svg viewBox="0 0 24 24" fill="${c.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 17 5 5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+          </button>
+          <button type="button" class="convo-act-btn" data-cact="rename" title="Rename chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          ${c.id !== 'main' ? `<button type="button" class="convo-act-btn danger" data-cact="delete" title="Delete chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          </button>` : ''}
+        </div>
+      </div>
     `;
   }).join('');
 
-  drawerList.querySelectorAll('.gpt-convo-row').forEach(btn => {
-    btn.onclick = async () => {
-      const id = btn.dataset.id;
+  drawerList.querySelectorAll('.gpt-convo-row').forEach(row => {
+    const id = row.dataset.id;
+    row.onclick = async (ev) => {
+      const actBtn = ev.target.closest('[data-cact]');
+      if (actBtn) {
+        ev.stopPropagation();
+        const act = actBtn.dataset.cact;
+        const cur = (state.conversations || []).find(x => x.id === id) || {};
+        if (act === 'rename') {
+          const nextTitle = prompt('Rename conversation:', cur.title || '');
+          if (nextTitle && nextTitle.trim()) {
+            cur.title = nextTitle.trim();
+            if (!window.location.origin.includes('github.io')) {
+              await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: nextTitle.trim() })
+              }).catch(() => {});
+            }
+            await loadConversations();
+            toast('Chat renamed', 'teal');
+          }
+          return;
+        }
+        if (act === 'pin') {
+          const nextPin = !cur.pinned;
+          cur.pinned = nextPin;
+          if (!window.location.origin.includes('github.io')) {
+            await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pinned: nextPin })
+            }).catch(() => {});
+          }
+          await loadConversations();
+          toast(nextPin ? 'Pinned to top' : 'Unpinned', 'teal');
+          return;
+        }
+        if (act === 'delete') {
+          if (!confirm(`Delete "${cur.title || 'this conversation'}"?`)) return;
+          if (!window.location.origin.includes('github.io')) {
+            await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+          } else {
+            state.conversations = (state.conversations || []).filter(x => x.id !== id);
+            saveLocalVault(true);
+          }
+          await loadConversations();
+          if (state.activeConvoId === id) await switchActiveConversation('main');
+          toast('Chat deleted', 'teal');
+          return;
+        }
+      }
       if (typeof closeGptDrawer === 'function') closeGptDrawer();
       await switchActiveConversation(id);
     };

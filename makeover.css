@@ -1588,6 +1588,220 @@ em, i,
   color: var(--blue-accent);
 }
 
+/* ==================== MODEL COST PILL, CIRCLED (i) TOOLTIP, BALANCES & CHAT ACTIONS ==================== */
+.mp-item-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.mp-cost-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--blue-ink-2);
+  background: var(--cream-soft);
+  border: 1px solid var(--blue-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.mp-info-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--blue-border-strong);
+  background: #FFFFFF;
+  color: var(--blue-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  flex: none;
+}
+.mp-info-btn:hover {
+  background: var(--blue-accent);
+  color: #FFFFFF;
+}
+
+/* Floating Screenshot-1-Style Info Card */
+.mp-info-card {
+  position: fixed;
+  z-index: 9999;
+  width: min(290px, calc(100vw - 24px));
+  background: #FFFFFF;
+  color: var(--blue-ink);
+  border: 1px solid rgba(18, 41, 77, 0.14);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 38px rgba(18, 41, 77, 0.18), 0 2px 6px rgba(18, 41, 77, 0.06);
+  font-size: 13px;
+  line-height: 1.48;
+  pointer-events: none;
+}
+.mp-info-card.hidden {
+  display: none !important;
+}
+.mp-info-card strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue-ink);
+  margin-bottom: 4px;
+}
+.mp-info-card .mp-info-price {
+  display: block;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--blue-border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--blue-accent);
+}
+
+/* Settings Account Balances & Top-Up */
+.balances-box {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--blue-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.balances-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 1px solid var(--blue-border);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.bal-left {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.bal-left strong {
+  color: var(--blue-ink);
+  font-size: 12.5px;
+}
+.bal-left span {
+  color: var(--blue-muted);
+  font-size: 11px;
+}
+.bal-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.bal-amt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--blue-accent);
+}
+.bal-topup {
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--blue-ink);
+  background: var(--cream-soft);
+  border: 1px solid var(--blue-border);
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+.bal-topup:hover {
+  background: var(--blue-accent);
+  color: #FFFFFF;
+  border-color: var(--blue-accent);
+}
+
+/* Sidebar Chat Row Inline Actions (Pin, Rename, Delete) */
+.convos .gpt-convo-row {
+  position: relative !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+.convos .gpt-convo-col {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+.convo-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.convos .gpt-convo-row:hover .convo-row-actions,
+.convos .gpt-convo-row.active .convo-row-actions {
+  opacity: 1;
+}
+.convo-act-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--blue-muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.convo-act-btn:hover {
+  background: var(--blue-soft-2);
+  color: var(--blue-accent);
+}
+.convo-act-btn.danger:hover {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+.convo-act-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Message Delete Button & Undo Toast */
+.m-meta .del-msg-btn:hover {
+  background: #FEE2E2 !important;
+  border-color: #FCA5A5 !important;
+  color: #B91C1C !important;
+}
+.toast-undo-btn {
+  margin-left: 10px;
+  background: #FFFFFF;
+  color: var(--blue-ink);
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .convo-row-actions {
+    opacity: 1;
+  }
+}
+
 /* ==================== MOBILE POLISH ==================== */
 @media (max-width: 900px) {
   .scroll-bottom-btn {
