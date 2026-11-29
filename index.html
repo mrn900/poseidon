@@ -15,29 +15,29 @@
   <meta property="og:title" content="Poseidon" />
   <meta property="og:site_name" content="Poseidon" />
   <meta property="og:description" content="Poseidon: Spiritual brother, Rabbi mentor, 51-book Codex, NLT Bible, Hebrew & Greek decoder, dreams and diary." />
-  <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1795958310510" />
+  <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1795958851251" />
   <meta property="og:image:width" content="180" />
   <meta property="og:image:height" content="180" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Poseidon" />
-  <meta name="twitter:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1795958310510" />
-  <link rel="manifest" href="/poseidon/manifest.json?v=1795958310510" />
-  <link rel="shortcut icon" href="/poseidon/favicon.ico?v=1795958310510" />
-  <link rel="icon" type="image/x-icon" href="/poseidon/favicon.ico?v=1795958310510" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/poseidon/icon-192.png?v=1795958310510" />
-  <link rel="icon" type="image/png" sizes="512x512" href="/poseidon/icon-512.png?v=1795958310510" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/poseidon/favicon.png?v=1795958310510" />
-  <link rel="apple-touch-icon" href="/poseidon/apple-touch-icon.png?v=1795958310510" />
-  <link rel="apple-touch-icon-precomposed" href="/poseidon/apple-touch-icon-precomposed.png?v=1795958310510" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/poseidon/apple-touch-icon-180x180.png?v=1795958310510" />
-  <link rel="apple-touch-icon" sizes="152x152" href="/poseidon/apple-touch-icon-152x152.png?v=1795958310510" />
-  <link rel="apple-touch-icon" sizes="120x120" href="/poseidon/apple-touch-icon-120x120.png?v=1795958310510" />
+  <meta name="twitter:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1795958851251" />
+  <link rel="manifest" href="/poseidon/manifest.json?v=1795958851251" />
+  <link rel="shortcut icon" href="/poseidon/favicon.ico?v=1795958851251" />
+  <link rel="icon" type="image/x-icon" href="/poseidon/favicon.ico?v=1795958851251" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/poseidon/icon-192.png?v=1795958851251" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/poseidon/icon-512.png?v=1795958851251" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/poseidon/favicon.png?v=1795958851251" />
+  <link rel="apple-touch-icon" href="/poseidon/apple-touch-icon.png?v=1795958851251" />
+  <link rel="apple-touch-icon-precomposed" href="/poseidon/apple-touch-icon-precomposed.png?v=1795958851251" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/poseidon/apple-touch-icon-180x180.png?v=1795958851251" />
+  <link rel="apple-touch-icon" sizes="152x152" href="/poseidon/apple-touch-icon-152x152.png?v=1795958851251" />
+  <link rel="apple-touch-icon" sizes="120x120" href="/poseidon/apple-touch-icon-120x120.png?v=1795958851251" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=1795958310510" />
-  <link rel="stylesheet" href="./theme.css?v=1795958310510" />
-  <link rel="stylesheet" href="./makeover.css?v=1795958310510" />
+  <link rel="stylesheet" href="./style.css?v=1795958851251" />
+  <link rel="stylesheet" href="./theme.css?v=1795958851251" />
+  <link rel="stylesheet" href="./makeover.css?v=1795958851251" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -255,6 +255,22 @@
 
       <form id="composer" class="dock">
         <div id="attachPreview" class="attach-preview hidden"></div>
+        <div id="modelPopover" class="model-popover hidden" role="dialog" aria-label="Choose AI Model">
+          <div class="mp-head">
+            <div class="mp-tabs" id="mpTabs">
+              <button type="button" data-mp-prov="gemini" class="on">Gemini</button>
+              <button type="button" data-mp-prov="openai">ChatGPT</button>
+              <button type="button" data-mp-prov="anthropic">Claude</button>
+              <button type="button" data-mp-prov="kimi">Kimi</button>
+              <button type="button" data-mp-prov="ollama">Ollama</button>
+            </div>
+          </div>
+          <div id="mpList" class="mp-list"></div>
+          <div class="mp-foot">
+            <button id="mpRefreshBtn" type="button" class="mp-foot-btn">↻ Refresh live models</button>
+            <button id="mpKeysBtn" type="button" class="mp-foot-btn">API Keys &amp; Limits</button>
+          </div>
+        </div>
         <div class="kimi-composer-shell">
           <div class="dock-box">
             <textarea id="input" rows="1" placeholder="Ask Poseidon anything, share a dream, or open a scripture..."></textarea>
@@ -508,8 +524,9 @@
         <input id="sKey" type="password" placeholder="Paste API key (each provider saves separately)" />
         <small id="keyHelp"></small>
       </label>
-      <label>Model Override <small>(Leave blank for recommended default)</small>
-        <input id="sModel" placeholder="" />
+      <label>Model Override <small>(Auto-filled from live models, or leave blank for default)</small>
+        <input id="sModel" list="sModelSuggestions" placeholder="" />
+        <datalist id="sModelSuggestions"></datalist>
       </label>
       <label id="ollamaRow" class="hidden">Ollama Endpoint URL
         <input id="sOllama" placeholder="http://localhost:11434" />
@@ -955,7 +972,7 @@
     </div>
   </div>
 
-  <script src="./app.js?v=1795958310510"></script>
-<script src="./sanctuary.js?v=1795958310510"></script>
+  <script src="./app.js?v=1795958851251"></script>
+<script src="./sanctuary.js?v=1795958851251"></script>
 </body>
 </html>

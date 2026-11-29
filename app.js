@@ -3856,23 +3856,176 @@ function renderUsageSummary() {
   el.textContent = `Today (${p}): ${u.requests || 0} req · $${Number(u.estUsd || 0).toFixed(3)}`;
 }
 
+let _liveModelCatalog = null;
+let _mpActiveTab = 'gemini';
+
+function shortModelDisplay(provider, modelId) {
+  const m = (modelId || state.settings?.defaultModels?.[provider] || '').replace(/-preview$/, '');
+  const pNames = { gemini: 'Gemini', openai: 'ChatGPT', anthropic: 'Claude', kimi: 'Kimi', ollama: 'Ollama' };
+  if (!m) return pNames[provider] || provider;
+  if (m.toLowerCase().startsWith('gemini')) return m.replace(/^gemini-/i, 'Gemini ').replace(/-/g, ' ');
+  if (m.toLowerCase().startsWith('claude')) return m.replace(/^claude-/i, 'Claude ').replace(/-/g, ' ');
+  if (m.toLowerCase().startsWith('kimi')) return m.replace(/^kimi-/i, 'Kimi ').replace(/-/g, ' ');
+  return `${pNames[provider] || provider} · ${m}`;
+}
+
 function syncModelQuickSelect() {
   const sel = $('#modelQuickSelect');
   const p = state.settings?.provider || 'gemini';
   if (sel && [...sel.options].some(o => o.value === p)) sel.value = p;
   const dockBtn = $('#dockEngineBtn');
   if (dockBtn) {
-    const names = { gemini: 'Gemini · Thinking', openai: 'ChatGPT', anthropic: 'Claude · Thinking', kimi: 'Kimi K2 · High', ollama: 'Ollama · Local' };
-    dockBtn.textContent = names[p] || p;
+    dockBtn.textContent = `${shortModelDisplay(p, state.settings?.model)} ▾`;
   }
 }
+
+async function fetchModelCatalog(force = false) {
+  if (!force && _liveModelCatalog) return _liveModelCatalog;
+  if (window.location.origin.includes('github.io')) {
+    _liveModelCatalog = {
+      gemini: [
+        { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash', tag: 'Free · Thinking' },
+        { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro', tag: 'Deepest' },
+        { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', tag: 'Thinking' },
+        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', tag: 'Fast' }
+      ],
+      openai: [{ id: 'gpt-4o', label: 'GPT-4o', tag: 'Balanced' }, { id: 'o4-mini', label: 'o4-mini', tag: 'Reasoning' }],
+      anthropic: [{ id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', tag: 'Best Rabbi' }, { id: 'claude-opus-4-6', label: 'Claude Opus 4.6', tag: 'Deepest' }],
+      kimi: [{ id: 'kimi-k2-thinking', label: 'Kimi K2 Thinking', tag: 'Reasoning' }],
+      ollama: [{ id: 'llama3.1', label: 'Llama 3.1 (Local)', tag: 'Offline' }],
+      keyStatus: state.settings?.keyStatus || { gemini: true }
+    };
+    return _liveModelCatalog;
+  }
+  try {
+    const r = await fetch(`/api/models${force ? '?refresh=1' : ''}`);
+    if (r.ok) _liveModelCatalog = await r.json();
+  } catch {}
+  return _liveModelCatalog;
+}
+
+function populateSettingsModelDatalist(provider) {
+  const dl = $('#sModelSuggestions');
+  if (!dl || !_liveModelCatalog) return;
+  const list = _liveModelCatalog[provider] || [];
+  dl.innerHTML = list.map(m => `<option value="${esc(m.id)}">${esc(m.label)} (${esc(m.tag || '')})</option>`).join('');
+}
+
+function renderModelPopover() {
+  const pop = $('#modelPopover');
+  const listEl = $('#mpList');
+  if (!pop || !listEl) return;
+  const cat = _liveModelCatalog || {};
+  const ks = cat.keyStatus || state.settings?.keyStatus || {};
+  pop.querySelectorAll('#mpTabs button').forEach(b => {
+    const p = b.dataset.mpProv;
+    b.classList.toggle('on', p === _mpActiveTab);
+    const hasDot = (p === 'ollama' && cat.liveFetched?.ollama) || !!ks[p];
+    const label = { gemini: 'Gemini', openai: 'ChatGPT', anthropic: 'Claude', kimi: 'Kimi', ollama: 'Ollama' }[p] || p;
+    b.innerHTML = `${hasDot ? '<span class="mp-dot"></span>' : ''}${label}`;
+  });
+  const models = cat[_mpActiveTab] || [];
+  const curProv = state.settings?.provider || 'gemini';
+  const curMod = state.settings?.model || state.settings?.defaultModels?.[curProv] || '';
+  const needsKey = _mpActiveTab !== 'ollama' && !ks[_mpActiveTab] && !window.location.origin.includes('github.io');
+  const noticeHtml = needsKey
+    ? `<div class="mp-notice"><span>Add your ${_mpActiveTab.toUpperCase()} API key to use these models.</span><button type="button" id="mpAddKeyNow">Add Key</button></div>`
+    : (cat.liveFetched?.[_mpActiveTab] ? `<div class="mp-notice"><span>Synced live from ${_mpActiveTab.toUpperCase()} — always up to date.</span></div>` : '');
+  listEl.innerHTML = noticeHtml + models.map(m => {
+    const isActive = (curProv === _mpActiveTab && curMod === m.id);
+    return `<button type="button" class="mp-item${isActive ? ' active' : ''}" data-mp-select="${esc(m.id)}">
+      <span class="mp-item-main">
+        <span class="mp-item-name">${esc(m.label || m.id)}</span>
+        <span class="mp-item-id">${esc(m.id)}</span>
+      </span>
+      <span class="mp-item-tag">${isActive ? '✓ Active' : esc(m.tag || 'Model')}</span>
+    </button>`;
+  }).join('');
+  const addKeyBtn = $('#mpAddKeyNow');
+  if (addKeyBtn) {
+    addKeyBtn.onclick = () => {
+      pop.classList.add('hidden');
+      $('#sProvider').value = _mpActiveTab;
+      openSettings();
+    };
+  }
+  listEl.querySelectorAll('[data-mp-select]').forEach(btn => {
+    btn.onclick = async () => {
+      const chosenModel = btn.dataset.mpSelect;
+      const chosenProv = _mpActiveTab;
+      if (needsKey) {
+        pop.classList.add('hidden');
+        $('#sProvider').value = chosenProv;
+        openSettings();
+        $('#sModel').value = chosenModel;
+        toast(`Paste your ${chosenProv.toUpperCase()} key to activate ${chosenModel}`, 'gold');
+        return;
+      }
+      try {
+        if (!window.location.origin.includes('github.io')) {
+          const res = await fetch('/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider: chosenProv, model: chosenModel })
+          });
+          if (res && res.ok) state.settings = await res.json();
+        } else {
+          state.settings = Object.assign(state.settings || {}, { provider: chosenProv, model: chosenModel });
+        }
+        saveLocalVault(true);
+        syncModelQuickSelect();
+        pop.classList.add('hidden');
+        toast(`Switched to ${shortModelDisplay(chosenProv, chosenModel)}`, 'gold');
+      } catch {
+        toast('Could not switch model', 'gold');
+      }
+    };
+  });
+}
+
 const dockEngineBtn = $('#dockEngineBtn');
-if (dockEngineBtn) dockEngineBtn.onclick = () => openSettings();
+if (dockEngineBtn) {
+  dockEngineBtn.onclick = async (e) => {
+    e.stopPropagation();
+    const pop = $('#modelPopover');
+    if (!pop) return openSettings();
+    const willOpen = pop.classList.contains('hidden');
+    if (!willOpen) { pop.classList.add('hidden'); return; }
+    _mpActiveTab = state.settings?.provider || 'gemini';
+    pop.classList.remove('hidden');
+    $('#mpList').innerHTML = '<div class="mp-notice">Loading live models...</div>';
+    await fetchModelCatalog(false);
+    renderModelPopover();
+  };
+}
+$('#mpTabs')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mp-prov]');
+  if (!b) return;
+  _mpActiveTab = b.dataset.mpProv;
+  renderModelPopover();
+});
+$('#mpRefreshBtn')?.addEventListener('click', async () => {
+  $('#mpList').innerHTML = '<div class="mp-notice">Checking live provider APIs for newest models...</div>';
+  await fetchModelCatalog(true);
+  renderModelPopover();
+  toast('Live model list refreshed', 'teal');
+});
+$('#mpKeysBtn')?.addEventListener('click', () => {
+  $('#modelPopover')?.classList.add('hidden');
+  openSettings();
+});
+document.addEventListener('click', (e) => {
+  const pop = $('#modelPopover');
+  if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target) && e.target !== $('#dockEngineBtn')) {
+    pop.classList.add('hidden');
+  }
+});
 window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     $('#newChatBtn')?.click();
   } else if (e.key === 'Escape') {
+    $('#modelPopover')?.classList.add('hidden');
     document.querySelectorAll('.modal:not(.hidden)').forEach(m => m.classList.add('hidden'));
     const sp = $('#sanctPanel');
     if (sp && !sp.classList.contains('hidden')) {
@@ -3894,6 +4047,7 @@ function syncProvider() {
   }
   renderKeyStatusChips();
   renderUsageSummary();
+  fetchModelCatalog(false).then(() => populateSettingsModelDatalist(p));
 }
 
 function openSettings() {
