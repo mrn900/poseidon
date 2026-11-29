@@ -388,6 +388,10 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
 
   const extraButtonsHtml = role === 'assistant'
     ? `
+        <button class="copy-btn go-deeper-btn" title="Keep going deeper until every layer is covered" type="button">
+          <svg class="copy-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          <span>Go Deeper</span>
+        </button>
         <button class="copy-btn regen-btn" title="Regenerate reply" type="button">
           <svg class="copy-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
           <span>Regenerate</span>
@@ -525,6 +529,14 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
   }
 
   const regenBtn = el.querySelector('.regen-btn');
+  const deeperBtn = el.querySelector('.go-deeper-btn');
+  if (deeperBtn) {
+    deeperBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (isGeneratingChat) return;
+      send('Keep going deeper on this — do not hold back or summarize. Unpack the next full layer of the story, the deeper Hebrew/Greek or Ancient Relic connections, the exact Codex chapters, and every remaining practical step until the entire picture is 100% complete.');
+    };
+  }
   if (regenBtn) {
     regenBtn.onclick = async (e) => {
       e.stopPropagation();
@@ -1323,6 +1335,7 @@ async function directAutonomousGeminiChat(userMessage, images = [], signal = nul
       contents: recent,
       generationConfig: {
         temperature: 0.85,
+        maxOutputTokens: 32768,
         thinkingConfig: { includeThoughts: true }
       },
       safetySettings
@@ -1411,6 +1424,7 @@ async function directAutonomousGeminiChat(userMessage, images = [], signal = nul
       contents: recent,
       generationConfig: {
         temperature: 0.85,
+        maxOutputTokens: 32768,
         thinkingConfig: { includeThoughts: true }
       },
       safetySettings

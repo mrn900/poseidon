@@ -2048,6 +2048,17 @@ em, i,
   background: var(--blue-accent);
 }
 
+.m-meta .go-deeper-btn {
+  background: var(--blue-soft) !important;
+  border-color: var(--blue-border-strong) !important;
+  color: var(--blue-accent) !important;
+}
+.m-meta .go-deeper-btn:hover {
+  background: var(--blue-ink) !important;
+  border-color: var(--blue-ink) !important;
+  color: #FFFFFF !important;
+}
+
 /* ==================== MOBILE POLISH ==================== */
 @media (max-width: 900px) {
   .scroll-bottom-btn {
