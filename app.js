@@ -578,8 +578,7 @@ function welcome() {
     : '';
   msgs.innerHTML = `
     <div class="welcome">
-      <img class="w-logo" src="./icon-512.png" alt="Poseidon" />
-      <h2>POSEIDON</h2>
+      <img class="w-wordmark" src="./poseidon-wordmark.png" alt="Poseidon" />
       <p>Walk with the Rabbi · 51-Book Codex · Full NLT Bible &amp; Hebrew/Greek Decoder</p>
       ${lastSeenHtml}
       <div class="sugg">

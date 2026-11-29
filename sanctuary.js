@@ -109,7 +109,7 @@
       <h2 class="nlt-title">${esc(name)} ${esc(st.ch)}</h2>
       <div class="nlt-actions">
         <button data-act="teachch">Walk me through this chapter</button>
-        <button data-act="decodech">Decode the Hebrew/Greek here</button>
+        <button data-act="decodech">Uncover the hidden Hebrew/Greek words</button>
       </div>
       <div class="nlt-text">${verses.map(([v, t]) => `<span class="nlt-v" data-v="${v}"><sup>${v}</sup>${esc(t)} </span>`).join('')}</div>
       <p class="nlt-hint">Tap any verse to study it with Poseidon.</p>`;
