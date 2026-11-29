@@ -3873,6 +3873,13 @@ window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     $('#newChatBtn')?.click();
+  } else if (e.key === 'Escape') {
+    document.querySelectorAll('.modal:not(.hidden)').forEach(m => m.classList.add('hidden'));
+    const sp = $('#sanctPanel');
+    if (sp && !sp.classList.contains('hidden')) {
+      sp.classList.add('hidden');
+      document.body.classList.remove('sanct-split');
+    }
   }
 });
 

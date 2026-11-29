@@ -1024,8 +1024,120 @@ button, input, textarea, select {
   margin-bottom: 12px !important;
 }
 
+/* ==================== VISUAL CHECKOUT POLISH (v36) ==================== */
+.bubble em,
+.m.assistant .bubble em {
+  color: #1D4B8A !important;
+  font-style: italic;
+}
+
+/* Codex Sources & Citation Pills in Pastel Blue */
+.m-codex-refs {
+  border-top: 1px solid var(--blue-border) !important;
+}
+.codex-ref-label {
+  color: var(--blue-muted) !important;
+  font-weight: 700 !important;
+}
+.codex-ref-chip {
+  background: var(--blue-soft) !important;
+  border: 1px solid var(--blue-border-strong) !important;
+  color: var(--blue-ink) !important;
+  font-weight: 600 !important;
+}
+.codex-ref-chip:hover {
+  background: var(--blue-soft-2) !important;
+  border-color: var(--blue-accent) !important;
+  color: var(--blue-accent) !important;
+}
+
+/* Word Decoder (Hebrew & Greek) High-Contrast Blue on White */
+.lex-card b {
+  color: var(--blue-ink) !important;
+  font-weight: 700 !important;
+}
+.lex-script {
+  color: var(--blue-accent) !important;
+  font-size: 1.18em !important;
+  font-weight: 600 !important;
+}
+.lex-en {
+  color: var(--blue-muted) !important;
+}
+.lex-walk {
+  border-left: 3px solid var(--blue-accent) !important;
+  color: var(--blue-ink) !important;
+  background: var(--blue-soft);
+  padding: 8px 12px !important;
+  border-radius: 0 10px 10px 0;
+}
+.lex-refs {
+  color: var(--blue-dim) !important;
+}
+
+/* PWA Install Banner — Cream & Blue, positioned cleanly away from composer */
+#pwaInstallBanner,
+.pwa-install-banner,
+.pwa-banner {
+  background: var(--cream-card) !important;
+  color: var(--blue-ink) !important;
+  border: 1px solid var(--blue-border-strong) !important;
+  box-shadow: 0 12px 32px rgba(22, 50, 91, 0.14) !important;
+  top: 64px !important;
+  bottom: auto !important;
+  right: 16px !important;
+  left: auto !important;
+  transform: none !important;
+  max-width: 360px !important;
+}
+.pwa-banner-sub {
+  color: var(--blue-muted) !important;
+}
+.pwa-install-btn {
+  background: var(--blue-ink) !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+.pwa-install-btn:hover {
+  background: var(--blue-accent) !important;
+}
+
+/* Scroll-to-bottom floating cleanly above Kimi Dual-Tier Composer */
+.scroll-bottom-btn {
+  bottom: 205px !important;
+}
+
+/* Sidebar chat row clean stacking */
+.convos .gpt-convo-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+}
+.convos .gpt-convo-title {
+  display: block !important;
+  width: 100%;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+}
+.convos .gpt-convo-meta,
+.convos .gpt-convo-sub {
+  display: block !important;
+  font-size: 11.5px !important;
+  color: var(--blue-muted) !important;
+}
+
+/* Modal viewport scroll safety (never clip bottom buttons) */
+.modal-card {
+  max-height: 88vh !important;
+  overflow-y: auto !important;
+}
+
 /* ==================== MOBILE POLISH ==================== */
 @media (max-width: 900px) {
+  .scroll-bottom-btn {
+    bottom: calc(195px + env(safe-area-inset-bottom, 0px)) !important;
+  }
   .model-quick-select {
     max-width: 108px;
     font-size: 11.5px;
