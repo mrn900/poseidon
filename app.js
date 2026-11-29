@@ -371,7 +371,46 @@ function stampModelBadge(msgEl, provider, model) {
   tag.textContent = formatModelLabel(provider, model);
 }
 
+let _convoRenderLimit = 50;
+function renderWindowedConvo(resetLimit = true) {
+  if (!msgs) return;
+  if (resetLimit) _convoRenderLimit = 50;
+  const all = Array.isArray(state.convo) ? state.convo : [];
+  msgs.innerHTML = '';
+  lastDay = '';
+  if (!all.length) {
+    welcome();
+    return;
+  }
+  $('.chat')?.classList.add('has-messages');
+  ensureChatHistoryBanner();
+  const startIdx = Math.max(0, all.length - _convoRenderLimit);
+  if (startIdx > 0) {
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'load-older-btn';
+    moreBtn.textContent = `↑ Load earlier messages (${startIdx} older in vault)`;
+    moreBtn.onclick = () => {
+      const prevHeight = msgs.scrollHeight;
+      _convoRenderLimit += 80;
+      renderWindowedConvo(false);
+      requestAnimationFrame(() => {
+        msgs.scrollTop = Math.max(0, msgs.scrollHeight - prevHeight);
+      });
+    };
+    msgs.appendChild(moreBtn);
+  }
+  all.slice(startIdx).forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
+  if (resetLimit) {
+    requestAnimationFrame(() => {
+      msgs.scrollTop = msgs.scrollHeight;
+      setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 80);
+    });
+  }
+}
+
 function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = null) {
+  $('.chat')?.classList.add('has-messages');
   $('.welcome')?.remove();
   ensureChatHistoryBanner();
   const day = new Date(ts).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -495,9 +534,7 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
               body: JSON.stringify({ message: removedObj, index: ins })
             }).catch(() => {});
           }
-          msgs.innerHTML = '';
-          lastDay = '';
-          state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
+          renderWindowedConvo(false);
           toast('Message restored', 'teal');
         };
       } else {
@@ -4491,15 +4528,7 @@ async function switchActiveConversation(id) {
     state.activeConvoId = id;
     state.convo = mapObj[id] || (id === 'main' ? state.convo : []);
   }
-  msgs.innerHTML = '';
-  lastDay = '';
-  if (state.convo && state.convo.length) {
-    ensureChatHistoryBanner();
-    state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
-    setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 40);
-  } else {
-    welcome();
-  }
+  renderWindowedConvo(true);
   updateLastInChatStatus();
   loadConversations();
 }
@@ -6629,11 +6658,7 @@ function mergeBrainObjects(cloudBrain, localBrain) {
 
 function rerenderChatMessages() {
   if (!msgs || !Array.isArray(state.convo) || !state.convo.length) return;
-  msgs.innerHTML = '';
-  lastDay = '';
-  ensureChatHistoryBanner();
-  state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
-  setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 40);
+  renderWindowedConvo(false);
 }
 
 async function fetchRelayedCloudMessages() {
@@ -7122,9 +7147,7 @@ if ($('#vtFileInput')) {
   }
 
   if (state.convo && state.convo.length) {
-    ensureChatHistoryBanner();
-    state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
-    setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 40);
+    renderWindowedConvo(true);
   } else {
     welcome();
   }
