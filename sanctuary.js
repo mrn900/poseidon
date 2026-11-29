@@ -146,7 +146,7 @@
     const act = b.dataset.act;
     if (b.classList.contains('nlt-v')) {
       const t = b.textContent.replace(/^\d+/, '').trim();
-      return ask(`Teach me ${name} ${st.ch}:${b.dataset.v} like a rabbi walking with his disciple. NLT: "${t}". Go into the Hebrew or Greek words underneath, any imagery or culture the English hides, who was speaking and what they were going through, and how I live this today.`);
+      return ask(`Teach me ${name} ${st.ch}:${b.dataset.v} like a true Rabbi walking with his disciple. NLT English: "${t}". Translate the key English words back into the original Hebrew or Koine Greek words underneath (the exact way Job's "for nothing" is chinnam, "eyelids of the dawn" is af'appei shachar, and Psalm 22's "worm" is tola'at shani, the crimson worm). Show: (1) the exact original Hebrew/Greek word & root behind each key English word, (2) where ELSE in Scripture that exact same word echoes and what hidden link English misses, (3) what the speaker was facing and what God was revealing, and (4) how I live this today.`);
     }
     if (act === 'close') return closePanel();
     if (act === 'split') return document.body.classList.toggle('sanct-split');
@@ -163,9 +163,12 @@
       } else st.ch = keys[i];
       return renderBible();
     }
-    if (act === 'teachch') return ask(`Walk me through ${name} chapter ${st.ch} like Jesus walking with a disciple. What is happening, who these people are, what God is saying, the key Hebrew or Greek words, and what it means for my life right now.`);
-    if (act === 'decodech') return ask(`Decode ${name} chapter ${st.ch} beneath the English. Pull out every Hebrew or Greek word, image, animal, number or custom (like the crimson worm in Psalm 22) that carries hidden meaning, and explain what it reveals.`);
-    if (act === 'freedecode') { const v = ($('#lexFree') || {}).value || ''; if (v.trim()) ask(`Decode "${v.trim()}" in the Bible: the original Hebrew and/or Greek words, their roots, where they appear, any hidden imagery or natural fact behind them (the way tola'at in Psalm 22 is the crimson worm), and what it teaches me for my walk with God.`); return; }
+    if (act === 'teachch') return ask(`Walk me through ${name} chapter ${st.ch} like Jesus walking with a disciple. What is happening, who these people are, what God is saying, the hidden Hebrew or Greek words beneath the English NLT, and what it means for my life right now.`);
+    if (act === 'decodech') {
+      const sample = (nlt?.books?.[st.book]?.[st.ch] || []).slice(0, 12).map(([v, t]) => `(${v}) ${t}`).join(' ').slice(0, 1400);
+      return ask(`Translate the key English NLT words in ${name} chapter ${st.ch} back into their original Hebrew or Koine Greek words underneath — in the exact Rabbi storytelling style of the Job chinnam teaching (showing who says the word, where ELSE in Scripture that exact same Hebrew/Greek word appears, what hidden echo or living imagery the English misses like the crimson worm tola'at shani or Job's eyelids of the dawn af'appei shachar, and what it reveals about God and my walk today). NLT excerpt: "${sample}"`);
+    }
+    if (act === 'freedecode') { const v = ($('#lexFree') || {}).value || ''; if (v.trim()) ask(`Translate "${v.trim()}" from English back into the original Biblical Hebrew and/or Koine Greek words underneath. Give the exact original word and root, trace EVERY key place in Scripture where that same original word echoes (the way chinnam echoes 4 times in Job and af'appei shachar links Job 3:9 to Job 41:18, or tola'at shani is the crimson worm in Psalm 22:6), explain what the English translation hides, and show what it means for my walk with God today.`); return; }
     if (act === 'lexask') { const x = lex[Number(b.dataset.i)]; return ask(`Go deeper on the ${x.lang} word ${x.w} (${x.en}) in ${x.refs}. Walk me through every place it appears, the story around it, and how it applies to my life now.`); }
   }
 
