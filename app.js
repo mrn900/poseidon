@@ -2816,8 +2816,8 @@ let codexStatusFilter = 'ALL';
 let codexSearchQuery = '';
 let selectedCodexBookId = null;
 let selectedCodexChapterNum = 1;
-let codexReadMode = 'masterclass'; // 'masterclass' | 'fulltext' | 'howto'
-let codexTheme = 'abyss'; // 'abyss' | 'sepia' | 'paper' | 'onyx'
+let codexReadMode = 'fulltext'; // 'fulltext' | 'pdf' | 'masterclass' | 'howto'
+let codexTheme = 'paper'; // 'paper' | 'sepia' | 'abyss' | 'onyx'
 let codexFontSize = 16;
 let codexFontFamily = 'serif'; // 'serif' | 'sans' | 'mono' | 'antique'
 
@@ -5039,13 +5039,19 @@ function setCodexView(viewMode = 'reader') {
 
 function openBookPdfOrArchivalText(bookId) {
   if (!window.location.origin.includes('github.io')) {
-    window.open(`/api/books/pdf/${encodeURIComponent(bookId)}`, '_blank');
+    codexReadMode = 'pdf';
+    openCodexReader(bookId, selectedCodexChapterNum || 1, 'reader');
+    toast('Opened Original Book Pages inside Codex Reader', 'teal');
     return;
   }
   codexReadMode = 'fulltext';
   openCodexReader(bookId, selectedCodexChapterNum || 1, 'reader');
-  toast('Opened Original Archival Text in Codex Reader', 'gold');
+  toast('Opened Original Book Text in Codex Reader', 'gold');
 }
+window.openCodexBookFromSanctuary = (bookId, chapNum = 1) => {
+  codexReadMode = 'fulltext';
+  openCodexReader(bookId, chapNum, 'reader');
+};
 
 function openCodexReader(bookId = null, chapterNum = null, viewMode = null) {
   ensureFullCodexChaptersLoaded();
@@ -5411,9 +5417,10 @@ function renderCodexReaderChamber() {
       <!-- Pinned Reading Mode Toolbar -->
       <div class="apple-reader-toolbar">
         <div class="art-modes" role="tablist">
-          <button type="button" class="art-mode-btn ${codexReadMode === 'masterclass' ? 'active' : ''}" data-rmode="masterclass">Full Deep Masterclass</button>
-          <button type="button" class="art-mode-btn ${codexReadMode === 'fulltext' ? 'active' : ''}" data-rmode="fulltext">Original Archival Text</button>
-          <button type="button" class="art-mode-btn ${codexReadMode === 'howto' ? 'active' : ''}" data-rmode="howto">How-To &amp; Action Protocol</button>
+          <button type="button" class="art-mode-btn ${codexReadMode === 'fulltext' ? 'active' : ''}" data-rmode="fulltext">Read Book Text</button>
+          ${(!window.location.origin.includes('github.io') && book.pdfFile) ? `<button type="button" class="art-mode-btn ${codexReadMode === 'pdf' ? 'active' : ''}" data-rmode="pdf">Original PDF Pages</button>` : ''}
+          <button type="button" class="art-mode-btn ${codexReadMode === 'masterclass' ? 'active' : ''}" data-rmode="masterclass">Rabbi Masterclass</button>
+          <button type="button" class="art-mode-btn ${codexReadMode === 'howto' ? 'active' : ''}" data-rmode="howto">Action Protocol</button>
         </div>
         <div class="art-appearance mobile-only-appearance">
           <div class="art-font-stepper">
@@ -5470,6 +5477,16 @@ function renderCodexReaderChamber() {
             <div class="ccr-sec-body reader-prose verbatim-prose">${md(currentChap.fullText)}</div>
           </div>
         ` : ''}
+      ` : ''}
+
+      ${codexReadMode === 'pdf' ? `
+        <div class="ccr-section pdf-reader-section">
+          <div class="ccr-sec-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span>IN-HOUSE PDF BOOK READER · ${esc(currentChap.pageRange || 'FULL BOOK')}</span>
+            <a href="/api/books/pdf/${encodeURIComponent(book.id)}#page=${Number(currentChap.startPage || 1)}" target="_blank" rel="noopener" class="ghost action-btn" style="text-decoration:none; font-size:11.5px; padding:4px 10px;">Open Full Tab ↗</a>
+          </div>
+          <iframe class="codex-pdf-iframe" src="/api/books/pdf/${encodeURIComponent(book.id)}#page=${Number(currentChap.startPage || ((String(currentChap.pageRange || '').match(/\d+/) || [1])[0]))}&view=FitH" title="${esc(book.title)}"></iframe>
+        </div>
       ` : ''}
 
       ${codexReadMode === 'fulltext' ? `
@@ -5773,11 +5790,73 @@ if ($('#openCodexFromLibBtn')) {
   $('#openCodexFromLibBtn').onclick = () => openCodexReader(null, null, 'shelf');
 }
 if ($('#closeCodexReader')) {
-  $('#closeCodexReader').onclick = () => $('#codexReaderModal')?.classList.add('hidden');
+  $('#closeCodexReader').onclick = () => {
+    $('#codexReaderModal')?.classList.add('hidden');
+    document.body.classList.remove('codex-split');
+  };
 }
 if ($('#closeCodexReader2')) {
-  $('#closeCodexReader2').onclick = () => $('#codexReaderModal')?.classList.add('hidden');
+  $('#closeCodexReader2').onclick = () => {
+    $('#codexReaderModal')?.classList.add('hidden');
+    document.body.classList.remove('codex-split');
+  };
 }
+if ($('#codexSplitChatBtn')) {
+  $('#codexSplitChatBtn').onclick = () => {
+    document.body.classList.toggle('codex-split');
+    const on = document.body.classList.contains('codex-split');
+    $('#codexSplitChatBtn').textContent = on ? 'Full Screen' : 'Split Chat';
+    toast(on ? 'Docked book beside Chat' : 'Full-screen Reader', 'teal');
+  };
+}
+
+// Highlight-to-Ask Rabbi Poseidon inside Codex Reader
+(() => {
+  let askBtn = document.createElement('button');
+  askBtn.id = 'codexSelAskBtn';
+  askBtn.type = 'button';
+  askBtn.className = 'reader-ask-pill hidden';
+  askBtn.textContent = 'Ask Rabbi Poseidon about selection';
+  document.body.appendChild(askBtn);
+  let lastSelText = '';
+  document.addEventListener('selectionchange', () => {
+    const reader = $('#codexMainReader');
+    if (!reader || $('#codexReaderModal')?.classList.contains('hidden')) {
+      askBtn.classList.add('hidden');
+      return;
+    }
+    const sel = window.getSelection();
+    const txt = (sel && sel.toString() || '').trim();
+    if (!txt || txt.length < 12 || !reader.contains(sel.anchorNode)) {
+      askBtn.classList.add('hidden');
+      return;
+    }
+    lastSelText = txt.slice(0, 700);
+    try {
+      const rect = sel.getRangeAt(0).getBoundingClientRect();
+      askBtn.style.left = `${Math.max(12, Math.min(window.innerWidth - 250, rect.left))}px`;
+      askBtn.style.top = `${Math.max(12, rect.top - 42)}px`;
+      askBtn.classList.remove('hidden');
+    } catch {
+      askBtn.classList.add('hidden');
+    }
+  });
+  askBtn.onclick = () => {
+    askBtn.classList.add('hidden');
+    if (!lastSelText) return;
+    const bk = (state.brain?.books || []).find(b => b.id === selectedCodexBookId);
+    const title = bk ? bk.title : 'Codex';
+    if (window.innerWidth >= 900) {
+      document.body.classList.add('codex-split');
+      if ($('#codexSplitChatBtn')) $('#codexSplitChatBtn').textContent = 'Full Screen';
+    } else {
+      $('#codexReaderModal')?.classList.add('hidden');
+    }
+    input.value = `Teach me deeply about this passage from "${title}" (Chapter ${selectedCodexChapterNum}):\n\n"${lastSelText}"\n\nBreak down its real meaning, connect it to Scripture and the other Codex books, and show how I apply it today.`;
+    autosize();
+    send();
+  };
+})();
 if ($('#codexBackToShelfBtn')) {
   $('#codexBackToShelfBtn').onclick = () => setCodexView('shelf');
 }
