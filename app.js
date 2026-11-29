@@ -580,7 +580,7 @@ function welcome() {
     <div class="welcome">
       <img class="w-logo" src="./icon-512.png" alt="Poseidon" />
       <h2>POSEIDON</h2>
-      <p>Your private brother, teacher and mentor. Everything you share is absorbed and remembered, and he grows sharper with every word.</p>
+      <p>Walk with the Rabbi · 51-Book Codex · Full NLT Bible &amp; Hebrew/Greek Decoder</p>
       ${lastSeenHtml}
       <div class="sugg">
         ${SUGGESTIONS.map((s, i) => `<button type="button" data-sugg="${i}"><span>${s.t}</span></button>`).join('')}
@@ -3859,10 +3859,22 @@ function renderUsageSummary() {
 
 function syncModelQuickSelect() {
   const sel = $('#modelQuickSelect');
-  if (!sel) return;
   const p = state.settings?.provider || 'gemini';
-  if ([...sel.options].some(o => o.value === p)) sel.value = p;
+  if (sel && [...sel.options].some(o => o.value === p)) sel.value = p;
+  const dockBtn = $('#dockEngineBtn');
+  if (dockBtn) {
+    const names = { gemini: 'Gemini · Thinking', openai: 'ChatGPT', anthropic: 'Claude · Thinking', kimi: 'Kimi K2 · High', ollama: 'Ollama · Local' };
+    dockBtn.textContent = names[p] || p;
+  }
 }
+const dockEngineBtn = $('#dockEngineBtn');
+if (dockEngineBtn) dockEngineBtn.onclick = () => openSettings();
+window.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    $('#newChatBtn')?.click();
+  }
+});
 
 function syncProvider() {
   const p = $('#sProvider').value;

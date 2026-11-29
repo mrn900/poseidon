@@ -34,9 +34,10 @@
     const bar = document.createElement('div');
     bar.id = 'modeBar';
     bar.className = 'mode-bar';
-    bar.innerHTML = MODES.map(m => `<button type="button" class="mode-pill${m.id === mode ? ' on' : ''}" data-mode="${m.id}">${esc(m.label)}</button>`).join('') +
-      '<button type="button" class="mode-pill bible-pill" data-open="bible">Bible</button><button type="button" class="mode-pill bible-pill" data-open="decoder">Word decoder</button>';
-    form.insertBefore(bar, form.querySelector('.dock-box'));
+    bar.innerHTML = MODES.map(m => `<button type="button" class="mode-pill${m.id === mode ? ' on' : ''}" data-mode="${m.id}">${esc(m.label)}</button>`).join('');
+    const shell = form.querySelector('.kimi-composer-shell');
+    if (shell && shell.nextSibling) form.insertBefore(bar, shell.nextSibling);
+    else form.appendChild(bar);
     bar.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.open) return openPanel(b.dataset.open);
