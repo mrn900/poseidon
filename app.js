@@ -331,7 +331,47 @@ function attachMemoryUpdatedBadge(summaryText, targetTab = 'dreams') {
   };
 }
 
-function addMsg(role, content, ts = Date.now(), cls = '', images = []) {
+function formatModelLabel(provider, model) {
+  const map = { gemini: 'Gemini', openai: 'ChatGPT', anthropic: 'Claude', kimi: 'Kimi K2', ollama: 'Ollama' };
+  const base = map[provider] || provider || '';
+  if (!model) return base;
+  return `${base}${base ? ' · ' : ''}${model.replace(/-preview$/, '')}`;
+}
+
+function upsertThoughtBox(msgEl, thoughtText, isStreaming = false, elapsedSec = null) {
+  if (!msgEl || !thoughtText) return;
+  const bubble = msgEl.querySelector('.bubble');
+  if (!bubble || !bubble.parentNode) return;
+  let box = msgEl.querySelector('.m-thought-box');
+  if (!box) {
+    box = document.createElement('details');
+    box.className = 'm-thought-box';
+    box.innerHTML = `<summary><span class="m-thought-dot"></span><span class="m-thought-label">Poseidon's reasoning</span><span class="m-thought-time"></span><svg class="m-thought-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="m-thought-body"></div>`;
+    bubble.parentNode.insertBefore(box, bubble);
+  }
+  box.classList.toggle('thinking', !!isStreaming);
+  const lbl = box.querySelector('.m-thought-label');
+  const tm = box.querySelector('.m-thought-time');
+  if (lbl) lbl.textContent = isStreaming ? 'Thinking deeply...' : 'Reasoning';
+  if (tm) tm.textContent = elapsedSec != null ? (isStreaming ? `${elapsedSec.toFixed(1)}s` : `Thought ${elapsedSec.toFixed(1)}s`) : '';
+  const body = box.querySelector('.m-thought-body');
+  if (body) body.innerHTML = md(thoughtText);
+}
+
+function stampModelBadge(msgEl, provider, model) {
+  if (!msgEl || (!provider && !model)) return;
+  const meta = msgEl.querySelector('.m-meta');
+  if (!meta) return;
+  let tag = meta.querySelector('.m-model-tag');
+  if (!tag) {
+    tag = document.createElement('span');
+    tag.className = 'm-model-tag';
+    meta.prepend(tag);
+  }
+  tag.textContent = formatModelLabel(provider, model);
+}
+
+function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = null) {
   $('.welcome')?.remove();
   ensureChatHistoryBanner();
   const day = new Date(ts).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -343,6 +383,7 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = []) {
   el.className = `m ${role}`;
   el.dataset.ts = String(ts);
   el._rawText = toCleanText(content);
+  if (extra && extra.thought) el._thought = extra.thought;
   const imgs = (images || []).filter(i => i && i.thumb).map(i => `<img src="${i.thumb}" alt="attached image" />`).join('');
 
   const extraButtonsHtml = role === 'assistant'
@@ -383,6 +424,12 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = []) {
     </div>`;
 
   const copyBtn = el.querySelector('.main-copy-btn');
+  if (extra && extra.thought) {
+    upsertThoughtBox(el, extra.thought, false, null);
+  }
+  if (extra && (extra.provider || extra.model)) {
+    stampModelBadge(el, extra.provider, extra.model);
+  }
   if (copyBtn) {
     copyBtn.onclick = async (e) => {
       e.stopPropagation();
@@ -1143,7 +1190,7 @@ function buildLiveClientBrainContext(latestUserText = '') {
   return out.join('\n');
 }
 
-async function directAutonomousGeminiChat(userMessage, images = [], signal = null, onChunk = null) {
+async function directAutonomousGeminiChat(userMessage, images = [], signal = null, onChunk = null, onThought = null) {
   const key = getClientGeminiKey();
   const sys = buildLiveClientBrainContext(userMessage);
 
@@ -1252,7 +1299,10 @@ async function directAutonomousGeminiChat(userMessage, images = [], signal = nul
                   const chunkObj = JSON.parse(jsonStr);
                   const parts = chunkObj.candidates?.[0]?.content?.parts || [];
                   for (const p of parts) {
-                    if (!p.thought && p.text) {
+                    if (p.thought && p.text) {
+                      const cleanTh = p.text.replace(/[\u2014\u2013]/g, ', ');
+                      if (typeof onThought === 'function') onThought(cleanTh);
+                    } else if (p.text) {
                       const clean = p.text.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
                       accumulated += clean;
                       if (typeof onChunk === 'function') onChunk(clean, accumulated);
@@ -1678,6 +1728,8 @@ async function send(text) {
   let fullReply = '';
   let streamStarted = false;
   let wasAborted = false;
+  let thoughtStartMs = null;
+  let thoughtElapsed = null;
   const isGh = Boolean(window.location.origin && window.location.origin.includes('github.io'));
 
   try {
@@ -1687,11 +1739,24 @@ async function send(text) {
         if (!streamStarted) {
           streamStarted = true;
           bubble.innerHTML = '';
+          if (t._thought && thoughtStartMs) {
+            thoughtElapsed = (Date.now() - thoughtStartMs) / 1000;
+            upsertThoughtBox(t, t._thought, false, thoughtElapsed);
+          }
         }
         fullReply = accumulated;
         t._rawText = fullReply;
         bubble.innerHTML = md(fullReply);
+      }, (thoughtChunk) => {
+        if (!thoughtStartMs) thoughtStartMs = Date.now();
+        t._thought = (t._thought || '') + thoughtChunk;
+        upsertThoughtBox(t, t._thought, true, (Date.now() - thoughtStartMs) / 1000);
       });
+      if (t._thought && thoughtStartMs && thoughtElapsed == null) {
+        thoughtElapsed = (Date.now() - thoughtStartMs) / 1000;
+        upsertThoughtBox(t, t._thought, false, thoughtElapsed);
+      }
+      stampModelBadge(t, 'gemini', 'gemini-3-flash');
       bubble.innerHTML = md(fullReply);
       t._rawText = fullReply;
       renderBubbleCodexRefs(t, fullReply, text);
@@ -1700,7 +1765,7 @@ async function send(text) {
       state.convo = state.convo || [];
       state.pendingMessages = state.pendingMessages || [];
       const uMsg = { role: 'user', content: text, ts: userTs, images: images.map(i => ({ thumb: i.thumb })) };
-      const aMsg = { role: 'assistant', content: fullReply, ts: replyTs };
+      const aMsg = { role: 'assistant', content: fullReply, ...(t._thought ? { thought: t._thought } : {}), provider: 'gemini', model: 'gemini-3-flash', ts: replyTs };
       state.convo.push(uMsg, aMsg);
       state.pendingMessages.push(uMsg, aMsg);
       if (state.brain) state.brain.lastChatAt = replyTs;
@@ -1755,26 +1820,31 @@ async function send(text) {
           if (jsonStr) {
             try {
               const data = JSON.parse(jsonStr);
+              if (data.notice) {
+                toast(data.notice, 'gold');
+              }
+              if (data.meta) {
+                t._meta = data.meta;
+                stampModelBadge(t, data.meta.provider, data.meta.model);
+              }
               if (data.error) {
                 bubble.innerHTML = 'The waters encountered resistance: ' + esc(data.error);
                 bubble.classList.add('error');
                 return;
               }
               if (data.thought) {
+                if (!thoughtStartMs) thoughtStartMs = Date.now();
                 t._thought = (t._thought || '') + data.thought;
-                let box = t.querySelector('.m-thought-box');
-                if (!box) {
-                  box = document.createElement('details');
-                  box.className = 'm-thought-box';
-                  box.innerHTML = '<summary>Poseidon\'s reasoning</summary><div class="m-thought-body"></div>';
-                  bubble.parentNode.insertBefore(box, bubble);
-                }
-                box.querySelector('.m-thought-body').innerHTML = md(t._thought);
+                upsertThoughtBox(t, t._thought, true, (Date.now() - thoughtStartMs) / 1000);
               }
               if (data.text) {
                 if (!streamStarted) {
                   streamStarted = true;
                   bubble.innerHTML = '';
+                  if (t._thought && thoughtStartMs) {
+                    thoughtElapsed = (Date.now() - thoughtStartMs) / 1000;
+                    upsertThoughtBox(t, t._thought, false, thoughtElapsed);
+                  }
                 }
                 fullReply += data.text.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
                 t._rawText = fullReply;
@@ -1816,7 +1886,13 @@ async function send(text) {
     renderBubbleCodexRefs(t, fullReply, text);
     state.convo = state.convo || [];
     const uMsg = { role: 'user', content: text, ts: userTs, images: images.map(i => ({ thumb: i.thumb })) };
-    const aMsg = { role: 'assistant', content: fullReply, ts: doneTs };
+    const aMsg = {
+      role: 'assistant',
+      content: fullReply,
+      ...(t._thought ? { thought: t._thought } : {}),
+      ...(t._meta ? { provider: t._meta.provider, model: t._meta.model } : {}),
+      ts: doneTs
+    };
     state.convo.push(uMsg, aMsg);
     if (state.brain) state.brain.lastChatAt = doneTs;
     saveLocalVault(true);
@@ -3753,8 +3829,40 @@ const HELP = {
   gemini: 'Free API key available at: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>',
   openai: 'API keys at: <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a>',
   anthropic: 'API keys at: <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>',
+  kimi: 'API keys at: <a href="https://platform.moonshot.ai/console/api-keys" target="_blank">platform.moonshot.ai</a> (Kimi K2 Thinking)',
   ollama: 'Local model on Mac: install from ollama.com and run <code>ollama run llama3.1</code>',
 };
+
+function renderKeyStatusChips() {
+  const row = $('#sKeyStatusRow');
+  if (!row) return;
+  const st = state.settings?.keyStatus || {};
+  const providers = [
+    ['gemini', 'Gemini'],
+    ['openai', 'ChatGPT'],
+    ['anthropic', 'Claude'],
+    ['kimi', 'Kimi K2']
+  ];
+  row.innerHTML = providers.map(([id, label]) =>
+    `<span class="key-chip${st[id] ? ' saved' : ''}">${label}: ${st[id] ? 'Key Saved' : 'Not Set'}</span>`
+  ).join('');
+}
+
+function renderUsageSummary() {
+  const el = $('#sUsageSummary');
+  if (!el) return;
+  const uAll = state.settings?.usageToday || {};
+  const p = $('#sProvider')?.value || state.settings?.provider || 'gemini';
+  const u = uAll[p] || { requests: 0, estUsd: 0 };
+  el.textContent = `Today (${p}): ${u.requests || 0} req · $${Number(u.estUsd || 0).toFixed(3)}`;
+}
+
+function syncModelQuickSelect() {
+  const sel = $('#modelQuickSelect');
+  if (!sel) return;
+  const p = state.settings?.provider || 'gemini';
+  if ([...sel.options].some(o => o.value === p)) sel.value = p;
+}
 
 function syncProvider() {
   const p = $('#sProvider').value;
@@ -3762,15 +3870,24 @@ function syncProvider() {
   $('#keyRow').classList.toggle('hidden', p === 'ollama');
   $('#ollamaRow').classList.toggle('hidden', p !== 'ollama');
   $('#sModel').placeholder = state.settings?.defaultModels?.[p] || '';
+  const ak = state.settings?.apiKeys || {};
+  if (p !== 'ollama') {
+    $('#sKey').value = ak[p] || (p === state.settings?.provider ? (state.settings?.apiKey || '') : '');
+  }
+  renderKeyStatusChips();
+  renderUsageSummary();
 }
 
 function openSettings() {
   const s = state.settings || {};
   $('#sName').value = s.userName || '';
   $('#sProvider').value = s.provider || 'gemini';
-  $('#sKey').value = s.apiKey || '';
   $('#sModel').value = s.model || '';
   $('#sOllama').value = s.ollamaUrl || '';
+  const lim = s.limits || { dailyRequestLimit: 40, dailyBudgetUsd: 2.0, fallbackToGemini: true };
+  if ($('#sReqLimit')) $('#sReqLimit').value = lim.dailyRequestLimit ?? 40;
+  if ($('#sBudgetUsd')) $('#sBudgetUsd').value = lim.dailyBudgetUsd ?? 2.0;
+  if ($('#sFallbackGemini')) $('#sFallbackGemini').checked = lim.fallbackToGemini !== false;
   syncProvider();
   $('#settingsModal').classList.remove('hidden');
 }
@@ -3780,13 +3897,54 @@ $('#openSettings').onclick = openSettings;
 $('#cancelSettings').onclick = () => $('#settingsModal').classList.add('hidden');
 $('#closeSettingsBtn').onclick = () => $('#settingsModal').classList.add('hidden');
 
+const quickModelSel = $('#modelQuickSelect');
+if (quickModelSel) {
+  quickModelSel.onchange = async () => {
+    const chosen = quickModelSel.value;
+    const keyStatus = state.settings?.keyStatus || {};
+    if (chosen !== 'ollama' && chosen !== 'gemini' && !keyStatus[chosen] && !window.location.origin.includes('github.io')) {
+      $('#sProvider').value = chosen;
+      openSettings();
+      toast(`Add your ${chosen.toUpperCase()} API key to activate it`, 'gold');
+      return;
+    }
+    try {
+      if (!window.location.origin.includes('github.io')) {
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: chosen, model: '' })
+        });
+        if (res && res.ok) state.settings = await res.json();
+      } else {
+        state.settings = Object.assign(state.settings || {}, { provider: chosen });
+      }
+      saveLocalVault(true);
+      syncModelQuickSelect();
+      toast(`Switched engine to ${formatModelLabel(chosen, state.settings?.defaultModels?.[chosen])}`, 'gold');
+    } catch {
+      toast('Could not switch engine', 'gold');
+    }
+  };
+}
+setTimeout(syncModelQuickSelect, 600);
+setTimeout(syncModelQuickSelect, 2200);
+
 $('#saveSettings').onclick = async () => {
+  const chosenProvider = $('#sProvider').value;
+  const enteredKey = $('#sKey').value.trim();
   const body = {
     userName: $('#sName').value,
-    provider: $('#sProvider').value,
-    apiKey: $('#sKey').value,
+    provider: chosenProvider,
+    apiKey: enteredKey,
+    apiKeys: (chosenProvider !== 'ollama' && enteredKey && !enteredKey.startsWith('••••')) ? { [chosenProvider]: enteredKey } : {},
     model: $('#sModel').value,
-    ollamaUrl: $('#sOllama').value
+    ollamaUrl: $('#sOllama').value,
+    limits: {
+      dailyRequestLimit: Number($('#sReqLimit')?.value || 0),
+      dailyBudgetUsd: Number($('#sBudgetUsd')?.value || 0),
+      fallbackToGemini: $('#sFallbackGemini') ? !!$('#sFallbackGemini').checked : true
+    }
   };
   try {
     if (!window.location.origin.includes('github.io')) {
@@ -3803,17 +3961,18 @@ $('#saveSettings').onclick = async () => {
     } else {
       state.settings = Object.assign(state.settings || {}, body);
     }
-    if (body.apiKey && !body.apiKey.startsWith('••••')) {
-      state.settings.directKey = body.apiKey.trim();
-      try { localStorage.setItem('poseidon_direct_key', body.apiKey.trim()); } catch {}
+    if (chosenProvider === 'gemini' && enteredKey && !enteredKey.startsWith('••••')) {
+      state.settings.directKey = enteredKey;
+      try { localStorage.setItem('poseidon_direct_key', enteredKey); } catch {}
     }
     saveLocalVault(true);
+    syncModelQuickSelect();
   } catch {
     state.settings = Object.assign(state.settings || {}, body);
     saveLocalVault(true);
   }
   $('#settingsModal').classList.add('hidden');
-  toast('Settings saved', 'teal');
+  toast('Settings & limits saved', 'teal');
   if (!state.convo.length && !msgs.querySelector('.m')) welcome();
 };
 
@@ -3988,7 +4147,7 @@ async function switchActiveConversation(id) {
   lastDay = '';
   if (state.convo && state.convo.length) {
     ensureChatHistoryBanner();
-    state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images));
+    state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
     setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 40);
   } else {
     welcome();
@@ -5983,7 +6142,7 @@ function rerenderChatMessages() {
   msgs.innerHTML = '';
   lastDay = '';
   ensureChatHistoryBanner();
-  state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images));
+  state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
   setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 40);
 }
 
@@ -6474,7 +6633,7 @@ if ($('#vtFileInput')) {
 
   if (state.convo && state.convo.length) {
     ensureChatHistoryBanner();
-    state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images));
+    state.convo.forEach(m => addMsg(m.role, m.content, m.ts, '', m.images, m));
     setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 40);
   } else {
     welcome();
