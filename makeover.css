@@ -2059,25 +2059,236 @@ em, i,
   color: #FFFFFF !important;
 }
 
-/* ==================== MOBILE POLISH ==================== */
+/* ==================== COMPLETE MOBILE / iPHONE MAKEOVER (v44) ==================== */
 @media (max-width: 900px) {
-  .scroll-bottom-btn {
-    bottom: calc(195px + env(safe-area-inset-bottom, 0px)) !important;
+  .only-desktop {
+    display: none !important;
   }
-  .model-quick-select {
-    max-width: 108px;
-    font-size: 11.5px;
-    padding: 5px 22px 5px 9px;
-    background-position: right 6px center;
+
+  /* 1. Kill offscreen sidebar shadow bleeding onto left edge of iPhone! */
+  .side {
+    background: var(--cream-side) !important;
+    transform: translateX(-106%) !important;
+    box-shadow: none !important;
+    padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
   }
-  .kimi-tray {
-    margin: -10px 8px 0;
-    padding: 14px 10px 8px;
+  .side.open {
+    transform: translateX(0) !important;
+    box-shadow: 18px 0 48px rgba(18, 41, 77, 0.22) !important;
   }
+
+  /* 2. Clean Dynamic-Island-Safe Mobile Top Bar (never squish POSEIDON to "P"!) */
+  .bar {
+    padding: max(12px, calc(env(safe-area-inset-top, 0px) + 8px)) 12px 10px !important;
+    min-height: 52px !important;
+    gap: 8px !important;
+    justify-content: space-between !important;
+  }
+  .bar-title {
+    flex: 1 1 auto !important;
+    min-width: 92px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 7px !important;
+  }
+  .bar-title strong {
+    font-size: 15px !important;
+    letter-spacing: 0.09em !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+  }
+  .bar-title .live #liveStatus {
+    display: none !important;
+  }
+  /* Hide duplicate top-bar controls on phone (already in composer & drawer!) */
+  #modelQuickSelect,
+  #topSyncBtn,
+  #bibleTopBtn {
+    display: none !important;
+  }
+  .bar-actions {
+    gap: 5px !important;
+    flex: 0 0 auto !important;
+  }
+  .bar-actions .pill-btn {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Slim single-line Bookmark strip */
+  .strip {
+    flex-wrap: nowrap !important;
+    padding: 6px 12px !important;
+    gap: 8px !important;
+  }
+  .strip-left {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+  }
+  .strip-text {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .strip-actions {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    gap: 6px !important;
+  }
+
+  /* 3. Centered Mobile Empty / New Chat Screen (Logo always visible!) */
+  .chat:not(.has-messages) {
+    justify-content: center !important;
+  }
+  .chat:not(.has-messages) .bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  .chat:not(.has-messages) .messages {
+    margin-top: 0 !important;
+    padding: calc(56px + env(safe-area-inset-top, 0px)) 16px 10px !important;
+    flex: 0 0 auto !important;
+  }
+  .chat:not(.has-messages) .dock {
+    margin-bottom: 0 !important;
+    padding: 0 14px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .welcome {
+    padding: 4px 8px 6px !important;
+  }
+  .welcome .w-wordmark {
+    width: 176px !important;
+    margin: 0 auto 4px !important;
+  }
+  .welcome p {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+    margin-bottom: 4px !important;
+  }
+  .welcome-last-chat {
+    font-size: 11px !important;
+    padding: 3px 10px !important;
+  }
+
+  /* 4. Full-Width Mobile Chat Prose (zero wasted left gutter!) */
+  .messages {
+    padding: 14px 14px 14px !important;
+    gap: 18px !important;
+  }
+  .m.assistant {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  .m.assistant .m-av {
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 7px !important;
+  }
+  .m.assistant .bubble {
+    font-size: 15.5px !important;
+    line-height: 1.68 !important;
+    padding: 0 !important;
+  }
+  .m.user .m-av {
+    display: none !important;
+  }
+  .m.user .m-body {
+    max-width: 90% !important;
+  }
+  .m.user .bubble {
+    padding: 10px 14px !important;
+    font-size: 15px !important;
+  }
+  .m-meta {
+    gap: 5px !important;
+  }
+  .m-meta .copy-btn {
+    padding: 3px 8px !important;
+    font-size: 11px !important;
+  }
+
+  /* 5. Compact Mobile Composer & Smart Dock in Active Chats */
   .dock {
-    padding: 6px 10px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 4px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .dock-box {
+    border-radius: 20px !important;
+    padding: 10px 11px 8px !important;
+    gap: 6px !important;
+  }
+  #input {
+    font-size: 16px !important; /* Prevents iOS auto-zoom on focus! */
+    min-height: 24px !important;
+  }
+  .dock-btn {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .dock-model-pill {
+    font-size: 11.5px !important;
+    padding: 5px 10px !important;
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .send {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  /* On New Chat: neat 2x2 sub-tray; during Active Chat: hide sub-tray to save 72px! */
+  .kimi-tray {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px !important;
+    margin: -10px 8px 0 !important;
+    padding: 14px 10px 8px !important;
+  }
+  .kimi-tray-btn {
+    font-size: 12px !important;
+    padding: 4px 6px !important;
+    justify-content: flex-start;
+  }
+  .chat.has-messages .kimi-tray {
+    display: none !important;
+  }
+
+  /* Mode pills: single sleek horizontal swipe strip on mobile! */
+  .mode-bar {
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding: 8px 2px 2px !important;
+    width: 100%;
+  }
+  .mode-pill {
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+  }
+
+  /* Model Popover centered cleanly above dock on phone */
+  .model-popover {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    bottom: calc(100% + 6px) !important;
+  }
+
+  .scroll-bottom-btn {
+    bottom: calc(122px + env(safe-area-inset-bottom, 0px)) !important;
   }
   .limits-grid {
     grid-template-columns: 1fr;
   }
 }
+
