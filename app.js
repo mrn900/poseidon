@@ -410,6 +410,61 @@ function renderWindowedConvo(resetLimit = true) {
   }
 }
 
+let pendingReplyQuote = null; // { speaker: 'Poseidon' | 'You', text: string, msgTs: number }
+
+function parseReplyQuoteBlock(raw) {
+  const s = String(raw || '');
+  const m = s.match(/^\[\[REPLY_TO:([^|\]]*)(?:\|([^\]]*))?\]\]\n([\s\S]*?)\n\[\[\/REPLY_TO\]\]\n?([\s\S]*)$/);
+  if (!m) return null;
+  return {
+    speaker: (m[1] || 'Poseidon').trim(),
+    msgTs: (m[2] || '').trim(),
+    quote: (m[3] || '').trim(),
+    body: (m[4] || '').trim()
+  };
+}
+
+function formatUserBubbleWithQuote(content) {
+  const parsed = parseReplyQuoteBlock(content);
+  if (!parsed) return esc(content);
+  return `<div class="msg-reply-quote-card" data-jump-ts="${esc(parsed.msgTs)}" title="Jump to quoted message"><strong>↩ Replying to ${esc(parsed.speaker)}</strong><span>${esc(parsed.quote)}</span></div><div class="msg-reply-body-txt">${esc(parsed.body)}</div>`;
+}
+
+function expandReplyQuoteClient(raw) {
+  const p = parseReplyQuoteBlock(raw);
+  if (!p) return raw;
+  return `=== SPECIFIC PASSAGE HENRI IS REPLYING TO (${p.speaker}) ===\n"${p.quote}"\n\n=== HENRI'S REPLY / FOLLOW-UP ===\n${p.body}\n\n[DIRECTIVE: Henri directly quoted and replied to the specific passage above so you can talk more about that exact topic and go deeper. Lock onto that quoted point first, unpack all deeper layers, Codex/Scripture connections, and practical truth without drifting off-topic.]`;
+}
+
+function setPendingReplyQuote({ speaker = 'Poseidon', text = '', msgTs = 0 }) {
+  const clean = String(text || '').replace(/^\[\[REPLY_TO:[\s\S]*?\[\[\/REPLY_TO\]\]\n?/, '').trim();
+  if (!clean) return;
+  pendingReplyQuote = {
+    speaker,
+    text: clean.slice(0, 1600),
+    msgTs: msgTs || 0
+  };
+  const banner = $('#replyQuoteBanner');
+  if (banner) {
+    $('#replyQuoteAuthor').textContent = `↩ Replying to ${speaker}`;
+    $('#replyQuotePreview').textContent = clean.replace(/\s+/g, ' ').slice(0, 240);
+    banner.classList.remove('hidden');
+  }
+  if (input) {
+    input.placeholder = `Reply to ${speaker} or ask to go deeper on this...`;
+    input.focus();
+  }
+  $('#chatSelectionReplyPill')?.classList.add('hidden');
+}
+
+function clearPendingReplyQuote() {
+  pendingReplyQuote = null;
+  $('#replyQuoteBanner')?.classList.add('hidden');
+  if (input) input.placeholder = 'Ask Poseidon anything...';
+}
+
+$('#replyQuoteClearBtn')?.addEventListener('click', clearPendingReplyQuote);
+
 function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = null) {
   $('.chat')?.classList.add('has-messages');
   $('.welcome')?.remove();
@@ -422,12 +477,18 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
   const el = document.createElement('div');
   el.className = `m ${role}`;
   el.dataset.ts = String(ts);
-  el._rawText = toCleanText(content);
+  const parsedQuote = role === 'user' ? parseReplyQuoteBlock(content) : null;
+  el._rawText = toCleanText(parsedQuote ? parsedQuote.body : content);
+  el._fullStoredText = toCleanText(content);
   if (extra && extra.thought) el._thought = extra.thought;
   const imgs = (images || []).filter(i => i && i.thumb).map(i => `<img src="${i.thumb}" alt="attached image" />`).join('');
 
   const extraButtonsHtml = role === 'assistant'
     ? `
+        <button class="copy-btn reply-msg-btn" title="Reply directly to this message or topic" type="button">
+          <svg class="copy-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+          <span>Reply</span>
+        </button>
         <button class="copy-btn go-deeper-btn" title="Keep going deeper until every layer is covered" type="button">
           <svg class="copy-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           <span>Go Deeper</span>
@@ -442,6 +503,10 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
         </button>
       `
     : `
+        <button class="copy-btn reply-msg-btn" title="Reply to your earlier message" type="button">
+          <svg class="copy-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+          <span>Reply</span>
+        </button>
         <button class="copy-btn edit-msg-btn" title="Edit and resend message" type="button">
           <svg class="copy-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           <span>Edit</span>
@@ -456,7 +521,7 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
     <div class="m-av"><img src="./icon-192.png" alt="" /></div>
     <div class="m-body">
       ${imgs ? `<div class="m-imgs">${imgs}</div>` : ''}
-      <div class="bubble ${cls}">${role === 'user' ? esc(content) : md(content)}</div>
+      <div class="bubble ${cls}">${role === 'user' ? formatUserBubbleWithQuote(content) : md(content)}</div>
       <div class="m-meta">
         <span class="time">${fmtStamp(ts)}</span>
         <button class="copy-btn main-copy-btn" title="Copy text" type="button">
@@ -568,6 +633,53 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
 
   const regenBtn = el.querySelector('.regen-btn');
   const deeperBtn = el.querySelector('.go-deeper-btn');
+  const replyBtn = el.querySelector('.reply-msg-btn');
+  if (replyBtn) {
+    replyBtn.onclick = (e) => {
+      e.stopPropagation();
+      const sel = window.getSelection ? String(window.getSelection()).trim() : '';
+      const selInsideThis = sel && el.contains(window.getSelection()?.anchorNode);
+      const quoteText = selInsideThis ? sel : (el._rawText || el.querySelector('.bubble')?.innerText || '');
+      setPendingReplyQuote({
+        speaker: role === 'assistant' ? 'Poseidon' : 'You',
+        text: quoteText,
+        msgTs: ts
+      });
+    };
+  }
+  const jumpCard = el.querySelector('.msg-reply-quote-card');
+  if (jumpCard) {
+    jumpCard.onclick = (e) => {
+      e.stopPropagation();
+      const jTs = jumpCard.dataset.jumpTs;
+      if (!jTs) return;
+      const targetEl = msgs.querySelector(`.m[data-ts="${CSS.escape(jTs)}"]`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.classList.add('flash-target');
+        setTimeout(() => targetEl.classList.remove('flash-target'), 1800);
+      }
+    };
+  }
+  // Mobile WhatsApp/iMessage style swipe-right on bubble to reply
+  let mSwipeX = 0, mSwipeY = 0;
+  el.addEventListener('touchstart', (ev) => {
+    if (!ev.touches || ev.touches.length !== 1) return;
+    mSwipeX = ev.touches[0].clientX;
+    mSwipeY = ev.touches[0].clientY;
+  }, { passive: true });
+  el.addEventListener('touchend', (ev) => {
+    if (!ev.changedTouches || ev.changedTouches.length !== 1) return;
+    const dx = ev.changedTouches[0].clientX - mSwipeX;
+    const dy = Math.abs(ev.changedTouches[0].clientY - mSwipeY);
+    if (mSwipeX > 36 && dx > 68 && dy < 36) {
+      setPendingReplyQuote({
+        speaker: role === 'assistant' ? 'Poseidon' : 'You',
+        text: el._rawText || el.querySelector('.bubble')?.innerText || '',
+        msgTs: ts
+      });
+    }
+  }, { passive: true });
   if (deeperBtn) {
     deeperBtn.onclick = (e) => {
       e.stopPropagation();
@@ -706,7 +818,7 @@ function welcome() {
   msgs.innerHTML = `
     <div class="welcome">
       <img class="w-wordmark" src="./poseidon-wordmark.png" alt="Poseidon" />
-      <p>Walk with the Rabbi · 51-Book Codex · Full NLT Bible &amp; Hebrew/Greek Decoder</p>
+      <p>Walk with the Rabbi · ${(state.brain?.books || []).length || 83}-Book Codex · Full NLT Bible &amp; Hebrew/Greek Decoder</p>
       ${lastSeenHtml}
       <div class="sugg">
         ${SUGGESTIONS.map((s, i) => `<button type="button" data-sugg="${i}"><span>${s.t}</span></button>`).join('')}
@@ -1350,7 +1462,7 @@ async function directAutonomousGeminiChat(userMessage, images = [], signal = nul
 
   const userParts = [];
   if (userMessage && userMessage.trim()) {
-    userParts.push({ text: `[Current Date & Time: ${fmtStamp(Date.now())}]\n${userMessage.trim()}` });
+    userParts.push({ text: `[Current Date & Time: ${fmtStamp(Date.now())}]\n${expandReplyQuoteClient(userMessage.trim())}` });
   }
   (images || []).forEach(im => {
     if (im && im.data) userParts.push({ inlineData: { mimeType: im.mime || 'image/jpeg', data: im.data } });
@@ -1813,9 +1925,15 @@ async function send(text) {
   text = (text || '').trim();
   const images = pendingImages.slice();
   const files = pendingFiles.slice();
-  if (!text && !images.length && !files.length) return;
+  const activeQuote = pendingReplyQuote ? { ...pendingReplyQuote } : null;
+  if (!text && !images.length && !files.length && !activeQuote) return;
+  if (!text && activeQuote) text = 'Let us talk more about this exact part and go much deeper into it.';
   if (!text && files.length) text = `Read and analyze the attached file${files.length > 1 ? 's' : ''} (${files.map(f => f.name).join(', ')}) thoroughly.`;
   if (!text && images.length) text = 'Look at this image. Tell me exactly what you see, what it means, and what I should do.';
+  if (activeQuote) {
+    text = `[[REPLY_TO:${activeQuote.speaker}|${activeQuote.msgTs || ''}]]\n${activeQuote.text}\n[[/REPLY_TO]]\n${text}`;
+    clearPendingReplyQuote();
+  }
   if (files.length) {
     const textBlocks = files.filter(f => f.text).map(f => `\n\n=== ATTACHED FILE: ${f.name} ===\n${f.text}\n=== END FILE ===`).join('');
     if (textBlocks) text = `${text}${textBlocks}`;
@@ -7701,6 +7819,57 @@ $('#mediaCatFilterRow')?.addEventListener('click', (e) => {
 });
 setTimeout(refreshMediaBadge, 900);
 
+// Highlight / Select-Text-to-Reply Floating Pill in Chat (Mac & iPhone)
+let _pendingSelectedChatQuote = null;
+function updateChatSelectionPill() {
+  const pill = $('#chatSelectionReplyPill');
+  if (!pill || !window.getSelection) return;
+  const sel = window.getSelection();
+  const txt = sel ? String(sel).trim() : '';
+  if (!txt || txt.length < 4 || !sel.rangeCount) {
+    pill.classList.add('hidden');
+    return;
+  }
+  const anchorEl = sel.anchorNode?.nodeType === 1 ? sel.anchorNode : sel.anchorNode?.parentElement;
+  const msgEl = anchorEl?.closest ? anchorEl.closest('#messages .m') : null;
+  if (!msgEl || !anchorEl.closest('.bubble')) {
+    pill.classList.add('hidden');
+    return;
+  }
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  if (!rect || (rect.width === 0 && rect.height === 0)) {
+    pill.classList.add('hidden');
+    return;
+  }
+  _pendingSelectedChatQuote = {
+    speaker: msgEl.classList.contains('assistant') ? 'Poseidon' : 'You',
+    text: txt,
+    msgTs: Number(msgEl.dataset.ts || 0)
+  };
+  const cx = Math.min(window.innerWidth - 80, Math.max(80, rect.left + rect.width / 2));
+  const cy = Math.max(54, rect.top - 8);
+  pill.style.left = `${cx}px`;
+  pill.style.top = `${cy}px`;
+  pill.classList.remove('hidden');
+}
+
+document.addEventListener('mouseup', () => setTimeout(updateChatSelectionPill, 20));
+document.addEventListener('touchend', () => setTimeout(updateChatSelectionPill, 120), { passive: true });
+document.addEventListener('selectionchange', () => {
+  const sel = window.getSelection ? String(window.getSelection()).trim() : '';
+  if (!sel) $('#chatSelectionReplyPill')?.classList.add('hidden');
+});
+$('#chatSelectionReplyPill')?.addEventListener('mousedown', (e) => e.preventDefault());
+$('#chatSelectionReplyPill')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (_pendingSelectedChatQuote) {
+    setPendingReplyQuote(_pendingSelectedChatQuote);
+    try { window.getSelection()?.removeAllRanges(); } catch {}
+  }
+  $('#chatSelectionReplyPill')?.classList.add('hidden');
+});
+
 // Floating Scroll-to-Bottom Button (ChatGPT style)
 if (msgs && $('#scrollBottomBtn')) {
   msgs.addEventListener('scroll', () => {
@@ -7952,7 +8121,7 @@ if ($('#copyLanBtn')) {
 }
 
 // ---------- Register Service Worker for Offline / Mac-Off Access ----------
-const APP_SW_VERSION = 'poseidon-sanctum-v50';
+const APP_SW_VERSION = 'poseidon-sanctum-v51';
 if ('caches' in window) {
   caches.keys().then(keys => {
     keys.forEach(k => {
@@ -7972,7 +8141,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       }
     }
   });
-  navigator.serviceWorker.register('./sw.js?v=1796065812936', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('./sw.js?v=1796067450034', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
   }).catch(() => {});
 }

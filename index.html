@@ -15,29 +15,29 @@
   <meta property="og:title" content="Poseidon" />
   <meta property="og:site_name" content="Poseidon" />
   <meta property="og:description" content="Poseidon: Spiritual brother, Rabbi mentor, 51-book Codex, NLT Bible, Hebrew & Greek decoder, dreams and diary." />
-  <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796065812936" />
+  <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796067450034" />
   <meta property="og:image:width" content="180" />
   <meta property="og:image:height" content="180" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Poseidon" />
-  <meta name="twitter:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796065812936" />
-  <link rel="manifest" href="/poseidon/manifest.json?v=1796065812936" />
-  <link rel="shortcut icon" href="/poseidon/favicon.ico?v=1796065812936" />
-  <link rel="icon" type="image/x-icon" href="/poseidon/favicon.ico?v=1796065812936" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/poseidon/icon-192.png?v=1796065812936" />
-  <link rel="icon" type="image/png" sizes="512x512" href="/poseidon/icon-512.png?v=1796065812936" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/poseidon/favicon.png?v=1796065812936" />
-  <link rel="apple-touch-icon" href="/poseidon/apple-touch-icon.png?v=1796065812936" />
-  <link rel="apple-touch-icon-precomposed" href="/poseidon/apple-touch-icon-precomposed.png?v=1796065812936" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/poseidon/apple-touch-icon-180x180.png?v=1796065812936" />
-  <link rel="apple-touch-icon" sizes="152x152" href="/poseidon/apple-touch-icon-152x152.png?v=1796065812936" />
-  <link rel="apple-touch-icon" sizes="120x120" href="/poseidon/apple-touch-icon-120x120.png?v=1796065812936" />
+  <meta name="twitter:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796067450034" />
+  <link rel="manifest" href="/poseidon/manifest.json?v=1796067450034" />
+  <link rel="shortcut icon" href="/poseidon/favicon.ico?v=1796067450034" />
+  <link rel="icon" type="image/x-icon" href="/poseidon/favicon.ico?v=1796067450034" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/poseidon/icon-192.png?v=1796067450034" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/poseidon/icon-512.png?v=1796067450034" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/poseidon/favicon.png?v=1796067450034" />
+  <link rel="apple-touch-icon" href="/poseidon/apple-touch-icon.png?v=1796067450034" />
+  <link rel="apple-touch-icon-precomposed" href="/poseidon/apple-touch-icon-precomposed.png?v=1796067450034" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/poseidon/apple-touch-icon-180x180.png?v=1796067450034" />
+  <link rel="apple-touch-icon" sizes="152x152" href="/poseidon/apple-touch-icon-152x152.png?v=1796067450034" />
+  <link rel="apple-touch-icon" sizes="120x120" href="/poseidon/apple-touch-icon-120x120.png?v=1796067450034" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=1796065812936" />
-  <link rel="stylesheet" href="./theme.css?v=1796065812936" />
-  <link rel="stylesheet" href="./makeover.css?v=1796065812936" />
+  <link rel="stylesheet" href="./style.css?v=1796067450034" />
+  <link rel="stylesheet" href="./theme.css?v=1796067450034" />
+  <link rel="stylesheet" href="./makeover.css?v=1796067450034" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -81,7 +81,7 @@
             <path d="M5.5 8h4M5.5 11.5h4M14.5 8h4M14.5 11.5h4" />
           </svg>
           <span class="grow side-text">Codex</span>
-          <span id="codexBadge" class="count side-text">51</span>
+          <span id="codexBadge" class="count side-text">83</span>
         </button>
 
         <button id="sideBibleBtn" class="nav-item" type="button" title="Full NLT Bible Reader" onclick="window.openPoseidonBible && window.openPoseidonBible('bible')">
@@ -309,6 +309,14 @@
         </div>
         <div class="kimi-composer-shell">
           <div class="dock-box">
+            <div id="replyQuoteBanner" class="reply-quote-banner hidden">
+              <div class="rqb-bar"></div>
+              <div class="rqb-content">
+                <strong id="replyQuoteAuthor">↩ Replying to Poseidon</strong>
+                <span id="replyQuotePreview"></span>
+              </div>
+              <button id="replyQuoteClearBtn" type="button" class="rqb-close" aria-label="Cancel reply">✕</button>
+            </div>
             <textarea id="input" rows="1" placeholder="Ask Poseidon anything..."></textarea>
             <div class="dock-toolbar">
               <div class="dock-toolbar-left">
@@ -335,7 +343,7 @@
             </button>
             <button type="button" class="kimi-tray-btn" onclick="document.getElementById('openCodexBtn')?.click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11a2 2 0 0 1 1 1.73A2 2 0 0 1 13 3h6.5A2.5 2.5 0 0 1 22 5.5v13a1 1 0 0 1-1 1h-6.5a2.5 2.5 0 0 0-2.5 2 2.5 2.5 0 0 0-2.5-2H3a1 1 0 0 1-1-1v-13Z"/></svg>
-              <span>51-Book Codex</span>
+              <span>83-Book Codex</span>
             </button>
             <button type="button" class="kimi-tray-btn" onclick="document.getElementById('drawerLogDreamBtn')?.click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -695,7 +703,7 @@
       <div class="modal-head codex-modal-head codex-shelf-head">
         <div>
           <h2>SACRED CODEX · IN-HOUSE READER &amp; LIBRARY</h2>
-          <span class="sub codex-head-sub">51 Complete Books · Real Chapters · Clean Book Reader · Embedded PDF Pages · Highlight to Ask Rabbi</span>
+          <span class="sub codex-head-sub">83 Complete Books · Real Chapters · Clean Book Reader · Embedded PDF Pages · Highlight to Ask Rabbi</span>
         </div>
         <div class="row" style="gap:8px;">
           <button id="openAncientFolderBtn" type="button" class="ghost action-btn desktop-only-btn" title="Open Ancient Books in Finder">Books Folder</button>
@@ -706,7 +714,7 @@
       <!-- Top Bar: Active Book Reader View Header -->
       <div class="modal-head codex-modal-head codex-reader-head">
         <div class="row" style="gap:10px; align-items:center; flex:1; min-width:0;">
-          <button id="codexBackToShelfBtn" type="button" class="ghost action-btn">← Library (51)</button>
+          <button id="codexBackToShelfBtn" type="button" class="ghost action-btn">← Library (83)</button>
           <button id="codexMobChapDrawerBtn" type="button" class="ghost action-btn mobile-only-btn" title="Jump to any chapter">Chapters ▾</button>
           <div class="crh-book-info" style="min-width:0; overflow:hidden;">
             <div id="crhBookTitle" class="crh-title" style="font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Book Title</div>
@@ -1203,7 +1211,10 @@
     </div>
   </div>
 
-  <script src="./app.js?v=1796065812936"></script>
-<script src="./sanctuary.js?v=1796065812936"></script>
+  <!-- Floating Highlight-to-Reply Pill in Chat -->
+  <button id="chatSelectionReplyPill" type="button" class="chat-sel-reply-pill hidden">↩ Reply to this</button>
+
+  <script src="./app.js?v=1796067450034"></script>
+<script src="./sanctuary.js?v=1796067450034"></script>
 </body>
 </html>
