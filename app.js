@@ -358,7 +358,7 @@ function upsertThoughtBox(msgEl, thoughtText, isStreaming = false, elapsedSec = 
   if (body) body.innerHTML = md(thoughtText);
 }
 
-function stampModelBadge(msgEl, provider, model) {
+function stampModelBadge(msgEl, provider, model, fallbackFrom = '') {
   if (!msgEl || (!provider && !model)) return;
   const meta = msgEl.querySelector('.m-meta');
   if (!meta) return;
@@ -368,7 +368,8 @@ function stampModelBadge(msgEl, provider, model) {
     tag.className = 'm-model-tag';
     meta.prepend(tag);
   }
-  tag.textContent = formatModelLabel(provider, model);
+  const mainLbl = formatModelLabel(provider, model);
+  tag.textContent = fallbackFrom ? `${mainLbl} (stepped in — ${fallbackFrom.replace(/^gemini-/i, '')} busy)` : mainLbl;
 }
 
 let _convoRenderLimit = 50;
@@ -1056,12 +1057,15 @@ function coolDownClientModel(mName, status, message = '') {
   try { localStorage.setItem(CLIENT_COOLDOWN_KEY, JSON.stringify(map)); } catch {}
 }
 
+let _lastClientModelUsed = 'gemini-3-flash-preview';
 function clientModelLadder(tier = 'chat') {
+  const sel = (tier === 'chat' && state.settings?.provider === 'gemini' && state.settings?.model) ? state.settings.model : '';
   const base = tier === 'background' ? CLIENT_BACKGROUND_LADDER : CLIENT_CHAT_LADDER;
+  const ordered = sel ? [sel, ...base.filter(x => x !== sel)] : base;
   const map = readClientCooldowns();
   const now = Date.now();
-  const ready = base.filter(m => (map[m] || 0) <= now);
-  return ready.length ? ready : base;
+  const ready = ordered.filter(m => (map[m] || 0) <= now);
+  return ready.length ? ready : ordered;
 }
 
 async function readGeminiError(resp) {
@@ -1440,7 +1444,10 @@ async function directAutonomousGeminiChat(userMessage, images = [], signal = nul
           }
         }
         clearTimeout(idleTimer);
-        if (accumulated && accumulated.trim()) return accumulated.trim();
+        if (accumulated && accumulated.trim()) {
+          _lastClientModelUsed = mName;
+          return accumulated.trim();
+        }
       }
     } catch (err) {
       clearTimeout(idleTimer);
@@ -1892,7 +1899,11 @@ async function send(text) {
         thoughtElapsed = (Date.now() - thoughtStartMs) / 1000;
         upsertThoughtBox(t, t._thought, false, thoughtElapsed);
       }
-      stampModelBadge(t, 'gemini', 'gemini-3-flash');
+      const reqMod = state.settings?.model || 'gemini-3-flash-preview';
+      const usedMod = _lastClientModelUsed || reqMod;
+      const stepped = (reqMod && usedMod !== reqMod) ? reqMod : '';
+      if (stepped) toast(`${reqMod} busy — answered with ${usedMod}`, 'gold');
+      stampModelBadge(t, 'gemini', usedMod, stepped);
       bubble.innerHTML = md(fullReply);
       t._rawText = fullReply;
       renderBubbleCodexRefs(t, fullReply, text);
@@ -1901,7 +1912,7 @@ async function send(text) {
       state.convo = state.convo || [];
       state.pendingMessages = state.pendingMessages || [];
       const uMsg = { role: 'user', content: text, ts: userTs, images: images.map(i => ({ thumb: i.thumb })) };
-      const aMsg = { role: 'assistant', content: fullReply, ...(t._thought ? { thought: t._thought } : {}), provider: 'gemini', model: 'gemini-3-flash', ts: replyTs };
+      const aMsg = { role: 'assistant', content: fullReply, ...(t._thought ? { thought: t._thought } : {}), provider: 'gemini', model: usedMod, ts: replyTs };
       state.convo.push(uMsg, aMsg);
       state.pendingMessages.push(uMsg, aMsg);
       if (state.brain) state.brain.lastChatAt = replyTs;
@@ -1961,7 +1972,7 @@ async function send(text) {
               }
               if (data.meta) {
                 t._meta = data.meta;
-                stampModelBadge(t, data.meta.provider, data.meta.model);
+                stampModelBadge(t, data.meta.provider, data.meta.model, data.meta.fallbackFrom || '');
               }
               if (data.error) {
                 bubble.innerHTML = 'The waters encountered resistance: ' + esc(data.error);
@@ -2240,8 +2251,8 @@ async function addDocFiles(fileList) {
             continue;
           }
           if (d.needsConverter) {
-            toast(`Opened p2r3 Converter to convert "${f.name}" into PDF/PNG/TXT`, 'gold');
-            openMediaVault('converter');
+            toast(`Loading "${f.name}" directly into p2r3 Converter...`, 'gold');
+            await openMediaVault('converter', f);
             continue;
           }
           if (d.ok) {
@@ -2266,16 +2277,16 @@ async function addDocFiles(fileList) {
         toast(`Could not read ${f.name}`, 'gold');
       }
     } else if (EXOTIC_EXT.test(f.name)) {
-      toast(`Convert "${f.name}" locally with p2r3 Converter, then attach!`, 'gold');
-      openMediaVault('converter');
+      toast(`Loading "${f.name}" into p2r3 Converter...`, 'gold');
+      await openMediaVault('converter', f);
     } else {
       try {
         const txt = await f.text();
         pendingFiles.push({ name: f.name, meta: `${sizeKb}KB`, text: txt.slice(0, 60000) });
         recordClientMedia({ name: f.name, sender: 'user', category: 'code_text', snippet: txt.slice(0, 220), sizeLabel: `${sizeKb} KB` });
       } catch {
-        toast(`Opened p2r3 Converter for "${f.name}"`, 'gold');
-        openMediaVault('converter');
+        toast(`Loading "${f.name}" into p2r3 Converter...`, 'gold');
+        await openMediaVault('converter', f);
       }
     }
   }
@@ -6509,8 +6520,10 @@ function renderMediaVault() {
   if (isConv) {
     const frame = $('#p2r3ConverterFrame');
     if (frame && !frame.getAttribute('src')) {
-      frame.setAttribute('src', frame.dataset.src || 'https://p2r3.github.io/convert/');
+      const isGhHost = window.location.origin.includes('github.io');
+      frame.setAttribute('src', isGhHost ? 'https://p2r3.github.io/convert/' : '/p2r3/');
     }
+    renderP2r3ReadyBar();
     return;
   }
 
@@ -6605,11 +6618,136 @@ function renderMediaVault() {
   });
 }
 
-async function openMediaVault(initialTab = 'all') {
+let _savedDraftBeforeConvert = '';
+let _p2r3ReadyQueue = []; // Array of File objects captured from p2r3
+
+function renderP2r3ReadyBar() {
+  const bar = $('#p2r3ReadyBar');
+  const listEl = $('#p2r3ReadyFiles');
+  if (!bar || !listEl) return;
+  bar.classList.toggle('hidden', !_p2r3ReadyQueue.length);
+  listEl.innerHTML = `<strong style="font-size:12px; color:var(--blue-accent); margin-right:4px;">Converted &amp; Ready (${_p2r3ReadyQueue.length}):</strong>` +
+    _p2r3ReadyQueue.map((f, i) =>
+      `<div class="att-file-chip"><span>✓ ${esc(f.name)}</span><small>${Math.max(1, Math.round(f.size / 1024))}KB</small><button type="button" data-rm-p2r3="${i}">×</button></div>`
+    ).join('');
+  listEl.querySelectorAll('[data-rm-p2r3]').forEach(b => {
+    b.onclick = () => {
+      _p2r3ReadyQueue.splice(Number(b.dataset.rmP2r3), 1);
+      renderP2r3ReadyBar();
+    };
+  });
+}
+
+function pushFileIntoP2r3(file) {
+  if (!file) return;
+  const frame = $('#p2r3ConverterFrame');
+  if (!frame) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const b64 = String(reader.result || '').split(',')[1] || '';
+    const deliver = () => {
+      try {
+        frame.contentWindow?.postMessage({
+          type: 'POSEIDON_LOAD_FILE',
+          name: file.name,
+          mime: file.type || 'application/octet-stream',
+          base64: b64
+        }, '*');
+      } catch {}
+    };
+    if (frame.dataset.loaded === '1') deliver();
+    else {
+      frame.addEventListener('load', () => { frame.dataset.loaded = '1'; setTimeout(deliver, 350); }, { once: true });
+      setTimeout(deliver, 1200);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+$('#p2r3ConverterFrame')?.addEventListener('load', () => {
+  const f = $('#p2r3ConverterFrame');
+  if (f) f.dataset.loaded = '1';
+});
+
+$('#p2r3DirectInput')?.addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (f) {
+    if (window.location.origin.includes('github.io')) {
+      // On GitHub Pages cross-origin, stage file directly or let user pick target in frame
+      _p2r3ReadyQueue.push(f);
+      renderP2r3ReadyBar();
+    } else {
+      pushFileIntoP2r3(f);
+      toast(`Loaded "${f.name}" into p2r3 — choose output format & hit Convert!`, 'teal');
+    }
+  }
+  e.target.value = '';
+});
+
+window.addEventListener('message', (ev) => {
+  const d = ev.data || {};
+  if (d.type === 'P2R3_CONVERTED_FILE' && d.base64) {
+    try {
+      const bin = atob(d.base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const convFile = new File([arr], d.name || 'converted_file', { type: d.mime || 'application/octet-stream' });
+      _p2r3ReadyQueue.push(convFile);
+      renderP2r3ReadyBar();
+      toast(`Converted "${convFile.name}" — tap Send to Poseidon ▾!`, 'gold');
+    } catch {}
+  } else if (d.type === 'P2R3_FILE_LOADED' && d.name) {
+    toast(`"${d.name}" loaded in converter — pick output format & click Convert`, 'teal');
+  }
+});
+
+$('#p2r3SendMenuBtn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  $('#p2r3SendDropdown')?.classList.toggle('hidden');
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.p2r3-send-wrap')) {
+    $('#p2r3SendDropdown')?.classList.add('hidden');
+  }
+});
+
+document.querySelectorAll('[data-p2r3-send]').forEach(btn => {
+  btn.onclick = async () => {
+    const mode = btn.dataset.p2r3Send; // 'current' | 'new'
+    $('#p2r3SendDropdown')?.classList.add('hidden');
+    const filesToAttach = _p2r3ReadyQueue.splice(0, _p2r3ReadyQueue.length);
+    renderP2r3ReadyBar();
+    $('#mediaVaultModal')?.classList.add('hidden');
+
+    if (mode === 'new') {
+      input.value = '';
+      pendingImages = [];
+      pendingFiles = [];
+      renderAttachPreview();
+    } else {
+      // Restore whatever was typed before entering converter (if input is currently empty)
+      if (!input.value && _savedDraftBeforeConvert) {
+        input.value = _savedDraftBeforeConvert;
+      }
+    }
+    await addDocFiles(filesToAttach);
+    autosize();
+    input.focus();
+    toast(mode === 'new' ? 'Attached to fresh message — type your prompt!' : 'Attached to your current message!', 'teal');
+  };
+});
+
+async function openMediaVault(initialTab = 'all', fileToConvert = null) {
+  if ($('#mediaVaultModal')?.classList.contains('hidden')) {
+    _savedDraftBeforeConvert = input?.value || '';
+  }
   _mediaSenderFilter = initialTab || 'all';
   $('#mediaVaultModal')?.classList.remove('hidden');
   await fetchMediaVaultItems();
   renderMediaVault();
+  if (fileToConvert && _mediaSenderFilter === 'converter') {
+    setTimeout(() => pushFileIntoP2r3(fileToConvert), 200);
+  }
 }
 window.openMediaVault = openMediaVault;
 
