@@ -15,29 +15,29 @@
   <meta property="og:title" content="Poseidon" />
   <meta property="og:site_name" content="Poseidon" />
   <meta property="og:description" content="Poseidon: Spiritual brother, Rabbi mentor, 51-book Codex, NLT Bible, Hebrew & Greek decoder, dreams and diary." />
-  <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796041821253" />
+  <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796043304498" />
   <meta property="og:image:width" content="180" />
   <meta property="og:image:height" content="180" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Poseidon" />
-  <meta name="twitter:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796041821253" />
-  <link rel="manifest" href="/poseidon/manifest.json?v=1796041821253" />
-  <link rel="shortcut icon" href="/poseidon/favicon.ico?v=1796041821253" />
-  <link rel="icon" type="image/x-icon" href="/poseidon/favicon.ico?v=1796041821253" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/poseidon/icon-192.png?v=1796041821253" />
-  <link rel="icon" type="image/png" sizes="512x512" href="/poseidon/icon-512.png?v=1796041821253" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/poseidon/favicon.png?v=1796041821253" />
-  <link rel="apple-touch-icon" href="/poseidon/apple-touch-icon.png?v=1796041821253" />
-  <link rel="apple-touch-icon-precomposed" href="/poseidon/apple-touch-icon-precomposed.png?v=1796041821253" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/poseidon/apple-touch-icon-180x180.png?v=1796041821253" />
-  <link rel="apple-touch-icon" sizes="152x152" href="/poseidon/apple-touch-icon-152x152.png?v=1796041821253" />
-  <link rel="apple-touch-icon" sizes="120x120" href="/poseidon/apple-touch-icon-120x120.png?v=1796041821253" />
+  <meta name="twitter:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796043304498" />
+  <link rel="manifest" href="/poseidon/manifest.json?v=1796043304498" />
+  <link rel="shortcut icon" href="/poseidon/favicon.ico?v=1796043304498" />
+  <link rel="icon" type="image/x-icon" href="/poseidon/favicon.ico?v=1796043304498" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/poseidon/icon-192.png?v=1796043304498" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/poseidon/icon-512.png?v=1796043304498" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/poseidon/favicon.png?v=1796043304498" />
+  <link rel="apple-touch-icon" href="/poseidon/apple-touch-icon.png?v=1796043304498" />
+  <link rel="apple-touch-icon-precomposed" href="/poseidon/apple-touch-icon-precomposed.png?v=1796043304498" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/poseidon/apple-touch-icon-180x180.png?v=1796043304498" />
+  <link rel="apple-touch-icon" sizes="152x152" href="/poseidon/apple-touch-icon-152x152.png?v=1796043304498" />
+  <link rel="apple-touch-icon" sizes="120x120" href="/poseidon/apple-touch-icon-120x120.png?v=1796043304498" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=1796041821253" />
-  <link rel="stylesheet" href="./theme.css?v=1796041821253" />
-  <link rel="stylesheet" href="./makeover.css?v=1796041821253" />
+  <link rel="stylesheet" href="./style.css?v=1796043304498" />
+  <link rel="stylesheet" href="./theme.css?v=1796043304498" />
+  <link rel="stylesheet" href="./makeover.css?v=1796043304498" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -117,6 +117,16 @@
           </svg>
           <span class="grow side-text">Mind</span>
           <span id="deepBadge" class="count side-text">0</span>
+        </button>
+
+        <button id="openMediaVaultBtn" class="nav-item" type="button" title="Media &amp; Files Vault (Uploads, AI Visions &amp; Converter)">
+          <svg class="ico nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <circle cx="8.5" cy="8.5" r="1.6" />
+            <path d="m21 15-5-5L5 21" />
+          </svg>
+          <span class="grow side-text">Media</span>
+          <span id="mediaBadge" class="count side-text">0</span>
         </button>
 
         <button id="drawerForesightBtn" class="nav-item" type="button" title="Foresight (Quantum Trajectories)">
@@ -254,6 +264,10 @@
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
           <span>Upload Files &amp; PDFs</span>
         </button>
+        <button type="button" data-sheet-action="open-converter" class="sheet-item">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h14"/><path d="M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H3"/></svg>
+          <span>Convert File (p2r3)</span>
+        </button>
         <button type="button" data-sheet-action="paste-clipboard" class="sheet-item">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
           <span>Paste from Clipboard</span>
@@ -316,7 +330,7 @@
         </div>
         <input id="imageInput" type="file" accept="image/*" multiple hidden />
         <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
-        <input id="fileAttachInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.xml,.log,text/*,application/pdf" multiple hidden />
+        <input id="fileAttachInput" type="file" accept="*/*" multiple hidden />
       </form>
     </main>
 
@@ -985,7 +999,69 @@
     </div>
   </div>
 
-  <script src="./app.js?v=1796041821253"></script>
-<script src="./sanctuary.js?v=1796041821253"></script>
+  <!-- ============ MEDIA VAULT & UNIVERSAL FILE CONVERTER (p2r3) MODAL ============ -->
+  <div id="mediaVaultModal" class="modal hidden">
+    <div class="modal-card modal-card-wide media-vault-card">
+      <div class="modal-head">
+        <div>
+          <h2>Media, Files &amp; Converter Vault</h2>
+          <span class="sub" style="font-size:12px; color:var(--text-muted);">Everything you sent Poseidon, everything Poseidon created for you, &amp; universal local file conversion</span>
+        </div>
+        <div class="row" style="gap:8px;">
+          <button id="mediaUploadNewBtn" type="button" class="primary action-btn">+ Upload Media</button>
+          <button id="closeMediaVaultBtn" type="button" class="ghost icon-btn">✕</button>
+        </div>
+      </div>
+
+      <div class="media-controls-bar">
+        <div class="media-dir-tabs" id="mediaSenderTabs">
+          <button type="button" class="codex-status-btn active" data-msender="all">All Media</button>
+          <button type="button" class="codex-status-btn" data-msender="user">Sent by You</button>
+          <button type="button" class="codex-status-btn" data-msender="assistant">Sent by Poseidon</button>
+          <button type="button" class="codex-status-btn" data-msender="converter">🔄 File Converter (p2r3)</button>
+        </div>
+        <div class="media-cat-row" id="mediaCatFilterRow">
+          <button type="button" class="codex-cat-btn active" data-mcat="all">All Categories</button>
+          <button type="button" class="codex-cat-btn" data-mcat="image">Photos &amp; Images</button>
+          <button type="button" class="codex-cat-btn" data-mcat="ai_art">AI Artwork &amp; Visions</button>
+          <button type="button" class="codex-cat-btn" data-mcat="document">PDFs &amp; Documents</button>
+          <button type="button" class="codex-cat-btn" data-mcat="code_text">Text &amp; Code</button>
+        </div>
+        <input id="mediaSearchInput" type="search" placeholder="Search media by filename, prompt, or chat..." />
+      </div>
+
+      <div id="mediaGridSection" class="media-grid-wrap">
+        <div id="mediaVaultGrid" class="media-vault-grid"></div>
+      </div>
+
+      <div id="mediaConverterSection" class="media-converter-wrap hidden">
+        <div class="converter-banner">
+          <div>
+            <strong>Universal In-Browser File Converter (p2r3/convert)</strong>
+            <span>Convert any exotic image, audio, video, archive, eBook, or Office document 100% locally in WebAssembly, then drop the converted file straight into chat.</span>
+          </div>
+          <a href="https://p2r3.github.io/convert/" target="_blank" rel="noopener" class="ghost action-btn" style="text-decoration:none; white-space:nowrap;">Open Full Tab ↗</a>
+        </div>
+        <iframe id="p2r3ConverterFrame" class="p2r3-iframe" data-src="https://p2r3.github.io/convert/" title="Universal File Converter"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Preview for Media Images -->
+  <div id="mediaLightbox" class="modal hidden">
+    <div class="media-lightbox-inner">
+      <img id="mediaLightboxImg" src="" alt="" />
+      <div class="media-lightbox-bar">
+        <span id="mediaLightboxCaption"></span>
+        <div class="row" style="gap:8px;">
+          <a id="mediaLightboxDownload" href="#" download class="ghost action-btn" style="text-decoration:none;">Download</a>
+          <button id="mediaLightboxClose" type="button" class="primary action-btn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=1796043304498"></script>
+<script src="./sanctuary.js?v=1796043304498"></script>
 </body>
 </html>

@@ -2202,13 +2202,56 @@ async function addImageFiles(files) {
 
 async function addDocFiles(fileList) {
   const arr = Array.from(fileList || []).slice(0, 5 - pendingFiles.length);
+  const EXOTIC_EXT = /\.(heic|heif|webp|avif|tiff|tif|bmp|docx|doc|rtf|odt|epub|mobi|mp3|wav|m4a|mp4|mov|mkv|webm|zip|7z|rar|psd|ai)$/i;
   for (const f of arr) {
-    if (f.type && f.type.startsWith('image/')) {
-      await addImageFiles([f]);
+    if (f.type && f.type.startsWith('image/') && !/\.(heic|heif|tiff|tif)$/i.test(f.name)) {
+      const imgObj = await loadImageFile(f).catch(() => null);
+      if (imgObj) {
+        imgObj.name = f.name;
+        pendingImages.push(imgObj);
+        recordClientMedia({ name: f.name, sender: 'user', category: 'image', previewUrl: imgObj.thumb, sizeLabel: `${Math.max(1, Math.round(f.size / 1024))} KB` });
+      } else {
+        toast('Opening p2r3 Converter for this image format...', 'gold');
+        openMediaVault('converter');
+      }
       continue;
     }
     const sizeKb = Math.max(1, Math.round(f.size / 1024));
     const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    if (!window.location.origin.includes('github.io')) {
+      try {
+        const b64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || '').split(',')[1] || '');
+          r.onerror = rej;
+          r.readAsDataURL(f);
+        });
+        const resp = await fetch('/api/parse-file', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: f.name, mime: f.type || '', data: b64 })
+        });
+        if (resp.ok) {
+          const d = await resp.json();
+          if (d.convertedImage && d.dataBase64) {
+            const dataUrl = `data:image/jpeg;base64,${d.dataBase64}`;
+            pendingImages.push({ mime: 'image/jpeg', data: d.dataBase64, thumb: dataUrl, name: f.name });
+            refreshMediaBadge();
+            continue;
+          }
+          if (d.needsConverter) {
+            toast(`Opened p2r3 Converter to convert "${f.name}" into PDF/PNG/TXT`, 'gold');
+            openMediaVault('converter');
+            continue;
+          }
+          if (d.ok) {
+            pendingFiles.push({ name: f.name, meta: d.pages > 1 ? `${d.pages}p` : `${sizeKb}KB`, text: d.text || '' });
+            refreshMediaBadge();
+            continue;
+          }
+        }
+      } catch {}
+    }
     if (isPdf) {
       try {
         const b64 = await new Promise((res, rej) => {
@@ -2217,29 +2260,22 @@ async function addDocFiles(fileList) {
           r.onerror = rej;
           r.readAsDataURL(f);
         });
-        if (!window.location.origin.includes('github.io')) {
-          const resp = await fetch('/api/parse-file', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: f.name, mime: 'application/pdf', data: b64 })
-          });
-          if (resp.ok) {
-            const d = await resp.json();
-            pendingFiles.push({ name: f.name, meta: `${d.pages || 1}p`, text: d.text || '' });
-            continue;
-          }
-        }
-        // Direct Gemini inline PDF fallback (works natively on GitHub Pages / mobile!)
         pendingFiles.push({ name: f.name, meta: `${sizeKb}KB PDF`, text: '', inlinePdf: { mime: 'application/pdf', data: b64 } });
+        recordClientMedia({ name: f.name, sender: 'user', category: 'document', sizeLabel: `${sizeKb} KB PDF` });
       } catch {
         toast(`Could not read ${f.name}`, 'gold');
       }
+    } else if (EXOTIC_EXT.test(f.name)) {
+      toast(`Convert "${f.name}" locally with p2r3 Converter, then attach!`, 'gold');
+      openMediaVault('converter');
     } else {
       try {
         const txt = await f.text();
         pendingFiles.push({ name: f.name, meta: `${sizeKb}KB`, text: txt.slice(0, 60000) });
+        recordClientMedia({ name: f.name, sender: 'user', category: 'code_text', snippet: txt.slice(0, 220), sizeLabel: `${sizeKb} KB` });
       } catch {
-        toast(`Could not read ${f.name}`, 'gold');
+        toast(`Opened p2r3 Converter for "${f.name}"`, 'gold');
+        openMediaVault('converter');
       }
     }
   }
@@ -6349,6 +6385,8 @@ document.querySelectorAll('#composerActionSheet [data-sheet-action]').forEach(bt
       $('#imageInput')?.click();
     } else if (act === 'attach-file') {
       $('#fileAttachInput')?.click();
+    } else if (act === 'open-converter') {
+      openMediaVault('converter');
     } else if (act === 'read-chapter') {
       openCodexReader(bm?.bookId, bm?.chapterNumber, 'reader');
     } else if (act === 'discuss-chapter') {
@@ -6366,6 +6404,233 @@ document.querySelectorAll('#composerActionSheet [data-sheet-action]').forEach(bt
     }
   };
 });
+
+// ==================== MEDIA VAULT & UNIVERSAL CONVERTER (p2r3) ====================
+let _mediaVaultItems = [];
+let _mediaSenderFilter = 'all';
+let _mediaCatFilter = 'all';
+const LOCAL_MEDIA_KEY = 'poseidon_local_media_v1';
+
+function getClientMediaStore() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_MEDIA_KEY) || '{"items":[],"deletedIds":[]}'); }
+  catch { return { items: [], deletedIds: [] }; }
+}
+function saveClientMediaStore(st) {
+  try { localStorage.setItem(LOCAL_MEDIA_KEY, JSON.stringify(st)); } catch {}
+}
+function recordClientMedia(entry) {
+  const st = getClientMediaStore();
+  st.items = st.items || [];
+  st.items.unshift({
+    id: 'cmed_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    convoId: state.activeConvoId || 'main',
+    convoTitle: 'Current Chat',
+    ts: Date.now(),
+    ...entry
+  });
+  st.items = st.items.slice(0, 80);
+  saveClientMediaStore(st);
+  refreshMediaBadge();
+}
+
+function scanClientConvoMedia() {
+  const st = getClientMediaStore();
+  const deleted = new Set(st.deletedIds || []);
+  const map = new Map();
+  (st.items || []).forEach(it => { if (it && it.id && !deleted.has(it.id)) map.set(it.id, it); });
+  for (const m of (state.convo || [])) {
+    if (!m) continue;
+    const ts = m.ts || Date.now();
+    if (Array.isArray(m.images)) {
+      m.images.forEach((im, idx) => {
+        const id = `msg_img_main_${ts}_${idx}`;
+        if (deleted.has(id) || map.has(id) || !im.thumb) return;
+        map.set(id, { id, name: im.name || `Photo (${new Date(ts).toLocaleDateString('en-GB')})`, sender: m.role === 'assistant' ? 'assistant' : 'user', category: 'image', previewUrl: im.thumb, convoTitle: 'Chat', ts });
+      });
+    }
+    if (m.role === 'assistant' && typeof m.content === 'string' && m.content.includes('![')) {
+      const rx = /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g;
+      let match, aIdx = 0;
+      while ((match = rx.exec(m.content)) !== null) {
+        const id = `ai_art_main_${ts}_${aIdx++}`;
+        if (deleted.has(id) || map.has(id)) continue;
+        map.set(id, { id, name: match[1] || 'Poseidon Generated Vision', sender: 'assistant', category: 'ai_art', previewUrl: match[2], convoTitle: 'Chat', ts });
+      }
+    }
+    if (m.role === 'user' && typeof m.content === 'string' && m.content.includes('=== ATTACHED FILE:')) {
+      const frx = /=== ATTACHED FILE:\s*([^\n=]+?)\s*===\n([\s\S]*?)\n=== END FILE ===/g;
+      let fm, fIdx = 0;
+      while ((fm = frx.exec(m.content)) !== null) {
+        const fname = fm[1].trim();
+        const id = `msg_doc_main_${ts}_${fIdx++}`;
+        if (deleted.has(id) || map.has(id)) continue;
+        map.set(id, { id, name: fname, sender: 'user', category: /\.pdf$/i.test(fname) ? 'document' : 'code_text', snippet: fm[2].slice(0, 220), sizeLabel: `${Math.max(1, Math.round(fm[2].length / 1024))} KB`, convoTitle: 'Chat', ts });
+      }
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+}
+
+async function fetchMediaVaultItems() {
+  if (!window.location.origin.includes('github.io')) {
+    try {
+      const r = await fetch('/api/media');
+      if (r.ok) {
+        const d = await r.json();
+        _mediaVaultItems = d.items || [];
+        const b = $('#mediaBadge');
+        if (b) b.textContent = String(_mediaVaultItems.length);
+        return _mediaVaultItems;
+      }
+    } catch {}
+  }
+  _mediaVaultItems = scanClientConvoMedia();
+  const b = $('#mediaBadge');
+  if (b) b.textContent = String(_mediaVaultItems.length);
+  return _mediaVaultItems;
+}
+
+function refreshMediaBadge() {
+  fetchMediaVaultItems().catch(() => {});
+}
+
+function renderMediaVault() {
+  const modal = $('#mediaVaultModal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  const isConv = _mediaSenderFilter === 'converter';
+  $('#mediaGridSection')?.classList.toggle('hidden', isConv);
+  $('#mediaCatFilterRow')?.classList.toggle('hidden', isConv);
+  $('#mediaSearchInput')?.classList.toggle('hidden', isConv);
+  $('#mediaConverterSection')?.classList.toggle('hidden', !isConv);
+
+  document.querySelectorAll('#mediaSenderTabs [data-msender]').forEach(b => b.classList.toggle('active', b.dataset.msender === _mediaSenderFilter));
+  document.querySelectorAll('#mediaCatFilterRow [data-mcat]').forEach(b => b.classList.toggle('active', b.dataset.mcat === _mediaCatFilter));
+
+  if (isConv) {
+    const frame = $('#p2r3ConverterFrame');
+    if (frame && !frame.getAttribute('src')) {
+      frame.setAttribute('src', frame.dataset.src || 'https://p2r3.github.io/convert/');
+    }
+    return;
+  }
+
+  const q = ($('#mediaSearchInput')?.value || '').trim().toLowerCase();
+  const filtered = (_mediaVaultItems || []).filter(it => {
+    if (_mediaSenderFilter !== 'all' && it.sender !== _mediaSenderFilter) return false;
+    if (_mediaCatFilter !== 'all' && it.category !== _mediaCatFilter) return false;
+    if (q && !`${it.name || ''} ${it.convoTitle || ''} ${it.snippet || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const grid = $('#mediaVaultGrid');
+  if (!grid) return;
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1; padding:36px 16px; text-align:center; color:var(--blue-muted);">No media items match this filter yet. Upload photos, PDFs, or files via the <b>+</b> button, or ask Poseidon to visualize a seal or scene!</div>`;
+    return;
+  }
+
+  const catNames = { image: 'Photo / Image', ai_art: 'AI Artwork', document: 'PDF / Document', code_text: 'Text / Code', other: 'File' };
+  grid.innerHTML = filtered.map((it, idx) => {
+    const isUser = it.sender !== 'assistant';
+    const senderBadge = `<span class="media-sender-pill ${isUser ? 'from-user' : 'from-ai'}">${isUser ? 'Sent by You' : 'From Poseidon'}</span>`;
+    const thumbInner = it.previewUrl
+      ? `<img src="${esc(it.previewUrl)}" alt="${esc(it.name)}" loading="lazy" />`
+      : `<div class="media-doc-preview"><strong>📄 ${esc(catNames[it.category] || 'Document')}</strong><p style="margin:6px 0 0;">${esc(it.snippet || it.sizeLabel || it.name)}</p></div>`;
+    const dateStr = it.ts ? new Date(it.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const dlHref = it.downloadUrl || it.previewUrl || '';
+    return `<div class="media-card" data-mid="${esc(it.id)}" data-midx="${idx}">
+      <div class="media-thumb" data-mview="${idx}">${senderBadge}${thumbInner}</div>
+      <div class="media-card-body">
+        <div class="media-card-title" title="${esc(it.name)}">${esc(it.name)}</div>
+        <div class="media-card-meta">${esc(catNames[it.category] || 'Media')}${it.sizeLabel ? ' · ' + esc(it.sizeLabel) : ''} · ${esc(dateStr)}</div>
+        <div class="media-card-meta">Chat: ${esc(it.convoTitle || 'Main')}</div>
+        <div class="media-card-actions">
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="media-act-btn" data-mask="${idx}">Ask Poseidon</button>
+            ${dlHref ? `<a href="${esc(dlHref)}" download="${esc(it.name || 'media')}" target="_blank" rel="noopener" class="media-act-btn">Open</a>` : ''}
+          </div>
+          <button type="button" class="media-act-btn danger" data-mdel="${esc(it.id)}" title="Delete media">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-mview]').forEach(el => {
+    el.onclick = () => {
+      const it = filtered[Number(el.dataset.mview)];
+      if (!it) return;
+      if (it.previewUrl) {
+        $('#mediaLightboxImg').src = it.previewUrl;
+        $('#mediaLightboxCaption').textContent = `${it.name} (${it.sender === 'assistant' ? 'Sent by Poseidon' : 'Sent by You'})`;
+        $('#mediaLightboxDownload').href = it.downloadUrl || it.previewUrl;
+        $('#mediaLightbox')?.classList.remove('hidden');
+      } else if (it.downloadUrl) {
+        window.open(it.downloadUrl, '_blank');
+      }
+    };
+  });
+
+  grid.querySelectorAll('[data-mask]').forEach(btn => {
+    btn.onclick = () => {
+      const it = filtered[Number(btn.dataset.mask)];
+      if (!it) return;
+      $('#mediaVaultModal')?.classList.add('hidden');
+      if (it.previewUrl && it.previewUrl.startsWith('data:image/')) {
+        pendingImages.push({ mime: 'image/jpeg', data: it.previewUrl.split(',')[1], thumb: it.previewUrl, name: it.name });
+        renderAttachPreview();
+      }
+      input.value = it.snippet
+        ? `Re-examine my uploaded file "${it.name}":\n\n${it.snippet}\n\nBreak down what stands out and how I should act on it.`
+        : `Look closely at "${it.name}" and tell me its deeper meaning and practical takeaway.`;
+      autosize();
+      input.focus();
+    };
+  });
+
+  grid.querySelectorAll('[data-mdel]').forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.dataset.mdel;
+      if (!confirm('Delete this media item permanently?')) return;
+      const st = getClientMediaStore();
+      if (!st.deletedIds.includes(id)) st.deletedIds.push(id);
+      st.items = (st.items || []).filter(x => x.id !== id);
+      saveClientMediaStore(st);
+      if (!window.location.origin.includes('github.io')) {
+        await fetch(`/api/media/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+      }
+      await fetchMediaVaultItems();
+      renderMediaVault();
+      toast('Media deleted', 'teal');
+    };
+  });
+}
+
+async function openMediaVault(initialTab = 'all') {
+  _mediaSenderFilter = initialTab || 'all';
+  $('#mediaVaultModal')?.classList.remove('hidden');
+  await fetchMediaVaultItems();
+  renderMediaVault();
+}
+window.openMediaVault = openMediaVault;
+
+$('#openMediaVaultBtn')?.addEventListener('click', () => openMediaVault('all'));
+$('#closeMediaVaultBtn')?.addEventListener('click', () => $('#mediaVaultModal')?.classList.add('hidden'));
+$('#mediaUploadNewBtn')?.addEventListener('click', () => $('#fileAttachInput')?.click());
+$('#mediaLightboxClose')?.addEventListener('click', () => $('#mediaLightbox')?.classList.add('hidden'));
+$('#mediaSearchInput')?.addEventListener('input', renderMediaVault);
+$('#mediaSenderTabs')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-msender]');
+  if (!b) return;
+  _mediaSenderFilter = b.dataset.msender;
+  renderMediaVault();
+});
+$('#mediaCatFilterRow')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mcat]');
+  if (!b) return;
+  _mediaCatFilter = b.dataset.mcat;
+  renderMediaVault();
+});
+setTimeout(refreshMediaBadge, 900);
 
 // Floating Scroll-to-Bottom Button (ChatGPT style)
 if (msgs && $('#scrollBottomBtn')) {
