@@ -2,12 +2,15 @@
 // Caches the entire Poseidon UI, all 30 Ancient Books, Dreams, Rants, and Brain state
 // so Henri has 100% access even when his Mac is turned off or he has zero internet in the bush.
 
-const CACHE_NAME = 'poseidon-sanctum-v49';
+const CACHE_NAME = 'poseidon-sanctum-v50';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './style.css',
   './theme.css',
+  './makeover.css',
+  './sanctuary.js',
+  './poseidon-wordmark.png',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
@@ -20,6 +23,8 @@ const STATIC_ASSETS = [
   './app.js',
   './manifest.json',
   './icon.svg',
+  './models_catalog.json',
+  './files_catalog.json',
   './data_state.json'
 ];
 

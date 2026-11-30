@@ -15,29 +15,29 @@
   <meta property="og:title" content="Poseidon" />
   <meta property="og:site_name" content="Poseidon" />
   <meta property="og:description" content="Poseidon: Spiritual brother, Rabbi mentor, 51-book Codex, NLT Bible, Hebrew & Greek decoder, dreams and diary." />
-  <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796044755044" />
+  <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796055125361" />
   <meta property="og:image:width" content="180" />
   <meta property="og:image:height" content="180" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Poseidon" />
-  <meta name="twitter:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796044755044" />
-  <link rel="manifest" href="/poseidon/manifest.json?v=1796044755044" />
-  <link rel="shortcut icon" href="/poseidon/favicon.ico?v=1796044755044" />
-  <link rel="icon" type="image/x-icon" href="/poseidon/favicon.ico?v=1796044755044" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/poseidon/icon-192.png?v=1796044755044" />
-  <link rel="icon" type="image/png" sizes="512x512" href="/poseidon/icon-512.png?v=1796044755044" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/poseidon/favicon.png?v=1796044755044" />
-  <link rel="apple-touch-icon" href="/poseidon/apple-touch-icon.png?v=1796044755044" />
-  <link rel="apple-touch-icon-precomposed" href="/poseidon/apple-touch-icon-precomposed.png?v=1796044755044" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/poseidon/apple-touch-icon-180x180.png?v=1796044755044" />
-  <link rel="apple-touch-icon" sizes="152x152" href="/poseidon/apple-touch-icon-152x152.png?v=1796044755044" />
-  <link rel="apple-touch-icon" sizes="120x120" href="/poseidon/apple-touch-icon-120x120.png?v=1796044755044" />
+  <meta name="twitter:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=1796055125361" />
+  <link rel="manifest" href="/poseidon/manifest.json?v=1796055125361" />
+  <link rel="shortcut icon" href="/poseidon/favicon.ico?v=1796055125361" />
+  <link rel="icon" type="image/x-icon" href="/poseidon/favicon.ico?v=1796055125361" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/poseidon/icon-192.png?v=1796055125361" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/poseidon/icon-512.png?v=1796055125361" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/poseidon/favicon.png?v=1796055125361" />
+  <link rel="apple-touch-icon" href="/poseidon/apple-touch-icon.png?v=1796055125361" />
+  <link rel="apple-touch-icon-precomposed" href="/poseidon/apple-touch-icon-precomposed.png?v=1796055125361" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/poseidon/apple-touch-icon-180x180.png?v=1796055125361" />
+  <link rel="apple-touch-icon" sizes="152x152" href="/poseidon/apple-touch-icon-152x152.png?v=1796055125361" />
+  <link rel="apple-touch-icon" sizes="120x120" href="/poseidon/apple-touch-icon-120x120.png?v=1796055125361" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=1796044755044" />
-  <link rel="stylesheet" href="./theme.css?v=1796044755044" />
-  <link rel="stylesheet" href="./makeover.css?v=1796044755044" />
+  <link rel="stylesheet" href="./style.css?v=1796055125361" />
+  <link rel="stylesheet" href="./theme.css?v=1796055125361" />
+  <link rel="stylesheet" href="./makeover.css?v=1796055125361" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -197,11 +197,11 @@
             </svg>
             <span class="side-text">Phone</span>
           </button>
-          <button id="openFolderBtn" class="foot-btn" type="button" title="Sanctum Files & Chat Folders">
+          <button id="openFolderBtn" class="foot-btn only-desktop" type="button" title="Mac Sanctum Chat Folders">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
             </svg>
-            <span class="side-text">Files</span>
+            <span class="side-text">Folders</span>
           </button>
         </div>
         <div class="foot-row" style="margin-top:5px;">
@@ -240,6 +240,7 @@
             <option value="ollama">Ollama</option>
           </select>
           <button id="topSyncBtn" class="pill-btn" type="button" aria-label="Sync Phone Chats" title="Sync Phone & Mac Chats">Sync</button>
+          <button id="mobileFilesTopBtn" class="pill-btn only-mobile" type="button" aria-label="Open Files &amp; Downloads">Files</button>
           <button id="mobileCodexTopBtn" class="pill-btn" type="button" aria-label="Open Codex">Codex</button>
           <button id="mobileDeepTopBtn" class="pill-btn" type="button" aria-label="Open Mind">Mind</button>
           <button id="mobileNewChatTopBtn" class="pill-btn only-mobile" type="button" aria-label="New chat">New</button>
@@ -273,6 +274,10 @@
         <button type="button" data-sheet-action="attach-file" class="sheet-item">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
           <span>Upload Files &amp; PDFs</span>
+        </button>
+        <button type="button" data-sheet-action="open-files" class="sheet-item">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>My Files &amp; Downloads</span>
         </button>
         <button type="button" data-sheet-action="open-converter" class="sheet-item">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h14"/><path d="M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H3"/></svg>
@@ -1045,21 +1050,36 @@
       </div>
 
       <div id="mediaConverterSection" class="media-converter-wrap hidden">
-        <div class="converter-banner">
-          <div>
-            <strong>Poseidon × p2r3 Direct File Converter</strong>
-            <span>Drop any file below (or upload via <b>+</b>), pick the target format (PDF, TXT, PNG, JPG, MP3, etc.) and click Convert — Poseidon captures the converted file automatically with zero downloading!</span>
+        <!-- Instant Mobile & Offline Quick Converter (100% iPhone-friendly, zero iframe blocks) -->
+        <div class="quick-convert-card">
+          <div class="quick-convert-top">
+            <div>
+              <strong>⚡ Instant Mobile &amp; Mac Converter</strong>
+              <span>Works directly on iPhone &amp; Mac (even offline) — pick any photo, PDF, or text file, choose format, &amp; save straight to iPhone Files or send to Poseidon.</span>
+            </div>
           </div>
-          <label class="ghost action-btn" style="cursor:pointer; white-space:nowrap;">
-            + Drop File Into p2r3
-            <input id="p2r3DirectInput" type="file" accept="*/*" hidden />
-          </label>
+          <div class="quick-convert-controls">
+            <label class="ghost action-btn qc-file-pick">
+              <span id="qcPickedFileName">1. Choose File or Photo…</span>
+              <input id="quickConvertFileInput" type="file" accept="*/*" hidden />
+            </label>
+            <select id="quickConvertFormatSelect" class="book-status-select qc-fmt-select" aria-label="Target format">
+              <option value="pdf">→ Convert to PDF (.pdf)</option>
+              <option value="jpg">→ Convert to JPEG (.jpg)</option>
+              <option value="png">→ Convert to PNG (.png)</option>
+              <option value="webp">→ Convert to WebP (.webp)</option>
+              <option value="txt">→ Extract / Convert to Text (.txt)</option>
+              <option value="md">→ Convert to Markdown (.md)</option>
+              <option value="html">→ Convert to Web Document (.html)</option>
+            </select>
+            <button id="quickConvertRunBtn" type="button" class="primary action-btn">2. Convert Now</button>
+          </div>
         </div>
 
         <div id="p2r3ReadyBar" class="p2r3-ready-bar hidden">
           <div class="p2r3-ready-files" id="p2r3ReadyFiles"></div>
-          <div class="row" style="gap:8px; align-items:center;">
-            <button id="p2r3DownloadAllBtn" type="button" class="ghost action-btn">⬇ Download File</button>
+          <div class="row" style="gap:8px; align-items:center; flex-wrap:wrap;">
+            <button id="p2r3DownloadAllBtn" type="button" class="ghost action-btn">⬇ Save / Download</button>
             <div class="p2r3-send-wrap">
               <button id="p2r3SendMenuBtn" type="button" class="primary action-btn">Send to Poseidon ▾</button>
               <div id="p2r3SendDropdown" class="p2r3-send-dropdown hidden">
@@ -1072,15 +1092,29 @@
                   <span>Clears message box clean &amp; attaches converted file(s) so you can type fresh now</span>
                 </button>
                 <button type="button" data-p2r3-send="download">
-                  <strong>⬇ Download to Device</strong>
-                  <span>Save converted file(s) straight to your Mac / iPhone (also saved in Files section)</span>
+                  <strong>⬇ Save to iPhone / Mac</strong>
+                  <span>Opens iOS "Save to Files / Share" sheet on iPhone or downloads directly on Mac</span>
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        <iframe id="p2r3ConverterFrame" class="p2r3-iframe" data-src="/p2r3/" title="Universal File Converter"></iframe>
+        <div class="converter-banner">
+          <div>
+            <strong>Poseidon × p2r3 Universal Engine (Audio, Video, Archives &amp; 100+ Formats)</strong>
+            <span>Drop exotic files below or open fullscreen if converting heavy video/audio on mobile.</span>
+          </div>
+          <div class="row" style="gap:6px; flex-wrap:wrap;">
+            <label class="ghost action-btn" style="cursor:pointer; white-space:nowrap;">
+              + Load Into p2r3
+              <input id="p2r3DirectInput" type="file" accept="*/*" hidden />
+            </label>
+            <a href="https://p2r3.github.io/convert/" target="_blank" rel="noopener" class="ghost action-btn" style="text-decoration:none; white-space:nowrap;">Full Tab ↗</a>
+          </div>
+        </div>
+
+        <iframe id="p2r3ConverterFrame" class="p2r3-iframe" data-src="/p2r3/" allow="cross-origin-isolated; clipboard-write" title="Universal File Converter"></iframe>
       </div>
     </div>
   </div>
@@ -1092,7 +1126,7 @@
       <div class="media-lightbox-bar">
         <span id="mediaLightboxCaption"></span>
         <div class="row" style="gap:8px;">
-          <a id="mediaLightboxDownload" href="#" download class="ghost action-btn" style="text-decoration:none;">Download</a>
+          <button id="mediaLightboxDownload" type="button" class="ghost action-btn">⬇ Save / Download</button>
           <button id="mediaLightboxClose" type="button" class="primary action-btn">Close</button>
         </div>
       </div>
@@ -1102,14 +1136,17 @@
   <!-- ============ UPLOADED & CONVERTED FILES VAULT MODAL ============ -->
   <div id="filesVaultModal" class="modal hidden">
     <div class="modal-card modal-card-wide media-vault-card">
-      <div class="modal-head">
+      <div class="modal-head files-modal-head">
         <div>
-          <h2>Uploaded &amp; Converted Files</h2>
-          <span class="sub" style="font-size:12px; color:var(--text-muted);">View, read, download, attach to chat, or delete any file you uploaded or converted</span>
+          <div class="row" style="gap:8px; align-items:center; flex-wrap:wrap;">
+            <h2 style="margin:0;">Uploaded &amp; Converted Files</h2>
+            <span id="filesSyncStatusPill" class="limits-usage-pill">Checking vault…</span>
+          </div>
+          <span class="sub" style="font-size:12px; color:var(--text-muted);">View, read, save to iPhone/Mac, attach to chat, or delete any uploaded PDF, document, or converted file</span>
         </div>
-        <div class="row" style="gap:8px;">
-          <button id="filesOpenConverterBtn" type="button" class="ghost action-btn">🔄 Converter (p2r3)</button>
-          <button id="filesUploadBtn" type="button" class="primary action-btn">+ Upload File</button>
+        <div class="row files-head-actions" style="gap:6px;">
+          <button id="filesOpenConverterBtn" type="button" class="ghost action-btn">🔄 Convert</button>
+          <button id="filesUploadBtn" type="button" class="primary action-btn">+ Upload</button>
           <button id="closeFilesVaultBtn" type="button" class="ghost icon-btn">✕</button>
         </div>
       </div>
@@ -1117,12 +1154,13 @@
       <div class="media-controls-bar">
         <div class="media-dir-tabs" id="filesTypeTabs">
           <button type="button" class="codex-status-btn active" data-ftype="all">All Files</button>
+          <button type="button" class="codex-status-btn" data-ftype="library">Books &amp; Relics</button>
           <button type="button" class="codex-status-btn" data-ftype="pdf">PDFs</button>
           <button type="button" class="codex-status-btn" data-ftype="doc">Documents</button>
           <button type="button" class="codex-status-btn" data-ftype="text">Text &amp; Code</button>
-          <button type="button" class="codex-status-btn" data-ftype="converted">Converted (p2r3)</button>
+          <button type="button" class="codex-status-btn" data-ftype="converted">Converted</button>
         </div>
-        <input id="filesSearchInput" type="search" placeholder="Search uploaded files by name, content, or date..." />
+        <input id="filesSearchInput" type="search" placeholder="Search 50+ uploaded PDFs, docs, or converted files..." />
       </div>
 
       <div id="filesListWrap" class="media-grid-wrap">
@@ -1133,10 +1171,10 @@
       <div id="fileViewerPane" class="file-viewer-pane hidden">
         <div class="file-viewer-head">
           <strong id="fileViewerTitle">Document</strong>
-          <div class="row" style="gap:8px;">
-            <a id="fileViewerDownloadBtn" href="#" download class="ghost action-btn" style="text-decoration:none;">⬇ Download</a>
-            <button id="fileViewerAttachBtn" type="button" class="primary action-btn">Send to Chat</button>
-            <button id="fileViewerCloseBtn" type="button" class="ghost action-btn">← Back to Files</button>
+          <div class="row" style="gap:6px; flex-wrap:wrap;">
+            <button id="fileViewerDownloadBtn" type="button" class="primary action-btn">⬇ Save / Download</button>
+            <button id="fileViewerAttachBtn" type="button" class="ghost action-btn">Send to Chat</button>
+            <button id="fileViewerCloseBtn" type="button" class="ghost action-btn">← Back</button>
           </div>
         </div>
         <div id="fileViewerBody" class="file-viewer-body"></div>
@@ -1144,7 +1182,28 @@
     </div>
   </div>
 
-  <script src="./app.js?v=1796044755044"></script>
-<script src="./sanctuary.js?v=1796044755044"></script>
+  <!-- iOS / Mobile 1-Tap Save-to-Files Sheet (when async network download finishes) -->
+  <div id="iosSaveReadyModal" class="modal hidden">
+    <div class="modal-card ios-save-card">
+      <div class="modal-head">
+        <h2>File Ready to Save</h2>
+        <button id="iosSaveCloseBtn" type="button" class="ghost icon-btn">✕</button>
+      </div>
+      <div class="ios-save-file-box">
+        <div class="file-ext-badge" id="iosSaveExtBadge">PDF</div>
+        <div style="min-width:0; flex:1;">
+          <strong id="iosSaveFileName" style="display:block; color:var(--blue-ink); word-break:break-word;">Document.pdf</strong>
+          <span id="iosSaveFileMeta" style="font-size:12px; color:var(--blue-muted);">Ready on device</span>
+        </div>
+      </div>
+      <div class="ios-save-actions">
+        <button id="iosSaveShareSheetBtn" type="button" class="primary" style="width:100%; padding:12px 16px; font-size:15px;">📲 Save to iPhone Files / Share</button>
+        <a id="iosSaveDirectOpenLink" href="#" target="_blank" rel="noopener" class="ghost btnlink" style="width:100%; text-align:center; padding:10px 14px; box-sizing:border-box;">Open in Browser Tab ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=1796055125361"></script>
+<script src="./sanctuary.js?v=1796055125361"></script>
 </body>
 </html>

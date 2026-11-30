@@ -2272,20 +2272,20 @@ async function addDocFiles(fileList) {
           r.readAsDataURL(f);
         });
         pendingFiles.push({ name: f.name, meta: `${sizeKb}KB PDF`, text: '', inlinePdf: { mime: 'application/pdf', data: b64 } });
-        recordClientMedia({ name: f.name, sender: 'user', category: 'document', sizeLabel: `${sizeKb} KB PDF` });
+        recordClientMedia({ name: f.name, sender: 'user', category: 'document', mime: 'application/pdf', sizeLabel: `${sizeKb} KB PDF` }, f);
       } catch {
         toast(`Could not read ${f.name}`, 'gold');
       }
     } else if (EXOTIC_EXT.test(f.name)) {
-      toast(`Loading "${f.name}" into p2r3 Converter...`, 'gold');
+      toast(`Opening Converter for "${f.name}"...`, 'gold');
       await openMediaVault('converter', f);
     } else {
       try {
         const txt = await f.text();
         pendingFiles.push({ name: f.name, meta: `${sizeKb}KB`, text: txt.slice(0, 60000) });
-        recordClientMedia({ name: f.name, sender: 'user', category: 'code_text', snippet: txt.slice(0, 220), sizeLabel: `${sizeKb} KB` });
+        recordClientMedia({ name: f.name, sender: 'user', category: 'code_text', mime: f.type || 'text/plain', snippet: txt.slice(0, 220), fullText: txt.slice(0, 60000), sizeLabel: `${sizeKb} KB` }, f);
       } catch {
-        toast(`Loading "${f.name}" into p2r3 Converter...`, 'gold');
+        toast(`Opening Converter for "${f.name}"...`, 'gold');
         await openMediaVault('converter', f);
       }
     }
@@ -5479,6 +5479,7 @@ function renderCodexShelf() {
               <option value="want_to_read" ${rStatus === 'want_to_read' ? 'selected' : ''}>Shelf: Want to Read</option>
             </select>
             ${bk.pdfFile ? `<button type="button" class="ghost action-btn shelf-pdf-btn" data-book="${esc(bk.id)}" title="Open original PDF">PDF</button>` : ''}
+            <button type="button" class="ghost action-btn shelf-dl-btn" data-book="${esc(bk.id)}" title="Save or download book to your device">⬇ Save</button>
           </div>
         </div>
       `;
@@ -5512,6 +5513,12 @@ function renderCodexShelf() {
     btn.onclick = () => {
       const bId = btn.dataset.book;
       openBookPdfOrArchivalText(bId);
+    };
+  });
+
+  gridEl.querySelectorAll('.shelf-dl-btn').forEach(btn => {
+    btn.onclick = () => {
+      downloadCodexBookOnDevice(btn.dataset.book);
     };
   });
 }
@@ -5700,6 +5707,7 @@ function renderCodexReaderChamber() {
         <span class="ccr-step-tag">CHAPTER ${selectedCodexChapterNum} OF ${chapters.length}${currentChap.pageRange ? ` · ${esc(currentChap.pageRange).toUpperCase()}` : ''}</span>
         <h3 class="ccr-chap-title">${esc(currentChap.title)}</h3>
         <div class="ccr-banner-actions">
+          <button id="downloadBookReaderBtn" type="button" class="ghost action-btn" title="Save PDF or offline book edition to iPhone / Mac">⬇ Save Book</button>
           <button id="copyChapBtn" type="button" class="ghost action-btn" title="Copy chapter breakdown">Copy Chapter</button>
           <button id="deepDiveChapBtn" type="button" class="ghost action-btn" title="Have Poseidon perform live AI deep-dive expansion">AI Deep-Dive</button>
           <button id="toggleChapCompleteBtn" type="button" class="ghost action-btn ${isChapCompleted ? 'chap-done-active' : ''}">
@@ -5827,6 +5835,10 @@ function renderCodexReaderChamber() {
       ].join('\n');
       copyTextReliable(chapTxt, 'Chapter copied to clipboard');
     };
+  }
+  const dlBookReaderBtn = $('#downloadBookReaderBtn');
+  if (dlBookReaderBtn) {
+    dlBookReaderBtn.onclick = () => downloadCodexBookOnDevice(book.id);
   }
 
   // Wire AI Deep Dive (Mac Server + Autonomous Mobile Gemini/Groq Fallback)
@@ -6396,6 +6408,8 @@ document.querySelectorAll('#composerActionSheet [data-sheet-action]').forEach(bt
       $('#imageInput')?.click();
     } else if (act === 'attach-file') {
       $('#fileAttachInput')?.click();
+    } else if (act === 'open-files') {
+      openFilesVault();
     } else if (act === 'open-converter') {
       openMediaVault('converter');
     } else if (act === 'read-chapter') {
@@ -6416,11 +6430,69 @@ document.querySelectorAll('#composerActionSheet [data-sheet-action]').forEach(bt
   };
 });
 
-// ==================== MEDIA VAULT & UNIVERSAL CONVERTER (p2r3) ====================
+// ==================== v50: MOBILE-READY MEDIA VAULT, FILES VAULT, INDEXEDDB & iOS SAVE ENGINE ====================
 let _mediaVaultItems = [];
 let _mediaSenderFilter = 'all';
 let _mediaCatFilter = 'all';
+let _lastLiveMediaEndpoint = '';
 const LOCAL_MEDIA_KEY = 'poseidon_local_media_v1';
+const FILES_IDB_NAME = 'poseidon_files_idb_v1';
+
+function isMobileTouchDevice() {
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function openPoseidonFilesDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+    const req = indexedDB.open(FILES_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveBlobToIdb(id, blob) {
+  if (!id || !blob) return;
+  try {
+    const db = await openPoseidonFilesDb();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('blobs', 'readwrite');
+      tx.objectStore('blobs').put(blob, id);
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => rej(tx.error);
+    });
+  } catch {}
+}
+
+async function getBlobFromIdb(id) {
+  if (!id) return null;
+  try {
+    const db = await openPoseidonFilesDb();
+    return await new Promise((res) => {
+      const tx = db.transaction('blobs', 'readonly');
+      const r = tx.objectStore('blobs').get(id);
+      r.onsuccess = () => res(r.result || null);
+      r.onerror = () => res(null);
+    });
+  } catch { return null; }
+}
+
+async function deleteBlobFromIdb(id) {
+  if (!id) return;
+  try {
+    const db = await openPoseidonFilesDb();
+    await new Promise((res) => {
+      const tx = db.transaction('blobs', 'readwrite');
+      tx.objectStore('blobs').delete(id);
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => res(false);
+    });
+  } catch {}
+}
 
 function getClientMediaStore() {
   try { return JSON.parse(localStorage.getItem(LOCAL_MEDIA_KEY) || '{"items":[],"deletedIds":[]}'); }
@@ -6429,26 +6501,248 @@ function getClientMediaStore() {
 function saveClientMediaStore(st) {
   try { localStorage.setItem(LOCAL_MEDIA_KEY, JSON.stringify(st)); } catch {}
 }
-function recordClientMedia(entry) {
+function recordClientMedia(entry, binaryBlob = null) {
   const st = getClientMediaStore();
   st.items = st.items || [];
-  st.items.unshift({
-    id: 'cmed_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+  const id = entry?.id || ('cmed_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+  const item = {
+    id,
     convoId: state.activeConvoId || 'main',
     convoTitle: 'Current Chat',
     ts: Date.now(),
+    hasLocalBlob: !!binaryBlob,
     ...entry
-  });
-  st.items = st.items.slice(0, 80);
+  };
+  st.items = [item, ...st.items.filter(x => x && x.id !== id)].slice(0, 120);
   saveClientMediaStore(st);
+  if (binaryBlob) saveBlobToIdb(id, binaryBlob);
   refreshMediaBadge();
+  return item;
 }
 
-function scanClientConvoMedia() {
+// iOS / Mobile 1-Tap Save-to-Files Confirmation Modal (when async network download finishes)
+let _iosPendingSaveFile = null;
+let _iosPendingObjectUrl = '';
+
+function openIosSaveSheet(fileObj, fallbackHref = '') {
+  if (!fileObj) return;
+  _iosPendingSaveFile = fileObj;
+  if (_iosPendingObjectUrl) {
+    try { URL.revokeObjectURL(_iosPendingObjectUrl); } catch {}
+  }
+  _iosPendingObjectUrl = URL.createObjectURL(fileObj);
+  const ext = ((fileObj.name || '').split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
+  const sizeStr = fileObj.size >= 1024 * 1024
+    ? `${(fileObj.size / (1024 * 1024)).toFixed(2)} MB`
+    : `${Math.max(1, Math.round(fileObj.size / 1024))} KB`;
+  if ($('#iosSaveExtBadge')) $('#iosSaveExtBadge').textContent = ext;
+  if ($('#iosSaveFileName')) $('#iosSaveFileName').textContent = fileObj.name;
+  if ($('#iosSaveFileMeta')) $('#iosSaveFileMeta').textContent = `${sizeStr} · Ready to save to iPhone Files, Books, or AirDrop`;
+  const openLink = $('#iosSaveDirectOpenLink');
+  if (openLink) {
+    openLink.href = fallbackHref || _iosPendingObjectUrl;
+    openLink.download = fileObj.name;
+  }
+  $('#iosSaveReadyModal')?.classList.remove('hidden');
+}
+
+$('#iosSaveCloseBtn')?.addEventListener('click', () => $('#iosSaveReadyModal')?.classList.add('hidden'));
+$('#iosSaveShareSheetBtn')?.addEventListener('click', async () => {
+  const f = _iosPendingSaveFile;
+  if (!f) return;
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      await navigator.share({ files: [f], title: f.name });
+      $('#iosSaveReadyModal')?.classList.add('hidden');
+      toast(`Saved / shared "${f.name}"`, 'teal');
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+  // Browser fallback if Web Share Files is unsupported
+  const a = document.createElement('a');
+  a.href = _iosPendingObjectUrl || URL.createObjectURL(f);
+  a.download = f.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  $('#iosSaveReadyModal')?.classList.add('hidden');
+});
+
+function buildOfflineBookTextFile(bookId) {
+  ensureFullCodexChaptersLoaded();
+  const bk = (state.brain?.books || []).find(b => b && b.id === bookId);
+  if (!bk) return null;
+  const lines = [
+    '========================================================================',
+    `${bk.title || 'Sacred Book'}`,
+    `Author: ${bk.author || 'Ancient Tradition'}${bk.year ? ' (' + bk.year + ')' : ''}`,
+    `Category: ${bk.category || 'Sacred Codex'}`,
+    'Poseidon Offline Reader Edition',
+    '========================================================================',
+    '',
+    'OVERVIEW:',
+    bk.summary || '',
+    ''
+  ];
+  if (Array.isArray(bk.corePrinciples) && bk.corePrinciples.length) {
+    lines.push('CORE PRINCIPLES:');
+    bk.corePrinciples.forEach((p, i) => lines.push(`${i + 1}. ${p}`));
+    lines.push('');
+  }
+  for (const ch of (bk.chapters || [])) {
+    lines.push('------------------------------------------------------------------------');
+    lines.push(`CHAPTER ${ch.number || ''}: ${ch.title || ''}${ch.pageRange ? ' (' + ch.pageRange + ')' : ''}`);
+    lines.push('------------------------------------------------------------------------');
+    if (ch.fullText) lines.push('\nBOOK TEXT:\n' + ch.fullText);
+    if (ch.summary) lines.push('\nCHAPTER BREAKDOWN:\n' + ch.summary);
+    if (ch.poseidonLesson) lines.push('\nPOSEIDON LESSON:\n' + ch.poseidonLesson);
+    if (ch.howToAct) lines.push('\nACTION PROTOCOL:\n' + ch.howToAct);
+    lines.push('');
+  }
+  const safeTitle = String(bk.title || 'Book').replace(/[^a-zA-Z0-9._ -]/g, '').trim() || 'Poseidon_Book';
+  return new File([lines.join('\n')], `${safeTitle} (Reader Edition).txt`, { type: 'text/plain;charset=utf-8' });
+}
+
+async function deliverFileToUser(fileObj, directHref = '', allowInstantShare = true) {
+  if (!fileObj) return;
+  const isMob = isMobileTouchDevice();
+  if (isMob) {
+    if (allowInstantShare && navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+      try {
+        await navigator.share({ files: [fileObj], title: fileObj.name });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        // NotAllowedError (gesture expired after network fetch) -> show 1-tap iOS Save Sheet!
+      }
+    }
+    openIosSaveSheet(fileObj, directHref);
+    return;
+  }
+  const u = URL.createObjectURL(fileObj);
+  const a = document.createElement('a');
+  a.href = u;
+  a.download = fileObj.name || 'download';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+
+function triggerBrowserFileDownload(fileObj) {
+  if (!fileObj) return;
+  const f = fileObj instanceof File ? fileObj : new File([fileObj], fileObj.name || 'converted_file', { type: fileObj.type || 'application/octet-stream' });
+  deliverFileToUser(f, '', true);
+}
+
+async function smartSaveOrDownloadFile({ fileObj = null, url = '', idbId = '', name = 'file', mime = 'application/octet-stream', fallbackBookId = '', fallbackText = '' }) {
+  if (fileObj) {
+    const f = fileObj instanceof File ? fileObj : new File([fileObj], name, { type: mime || fileObj.type || 'application/octet-stream' });
+    return deliverFileToUser(f, url, true);
+  }
+  // 1. Check local IndexedDB binary cache first (fast -> keeps iOS tap gesture alive!)
+  if (idbId) {
+    const cachedBlob = await getBlobFromIdb(idbId);
+    if (cachedBlob && cachedBlob.size > 0) {
+      const f = cachedBlob instanceof File ? cachedBlob : new File([cachedBlob], name, { type: cachedBlob.type || mime });
+      return deliverFileToUser(f, url, true);
+    }
+  }
+  // 2. Data URL (e.g. chat photos)
+  if (url && url.startsWith('data:')) {
+    try {
+      const r = await fetch(url);
+      const b = await r.blob();
+      const extGuess = (b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      const finalName = /\.[a-z0-9]{2,5}$/i.test(name) ? name : `${name}.${extGuess}`;
+      const f = new File([b], finalName, { type: b.type || mime });
+      return deliverFileToUser(f, '', true);
+    } catch {}
+  }
+  const isMob = isMobileTouchDevice();
+  const isGh = window.location.origin.includes('github.io');
+  const dlUrl = url ? (url.includes('?') ? (url.includes('download=1') ? url : `${url}&download=1`) : `${url}?download=1`) : '';
+
+  // 3. On Desktop same-origin Mac server, let the browser stream directly via Content-Disposition: attachment
+  if (!isMob && !isGh && dlUrl && dlUrl.startsWith('/')) {
+    const a = document.createElement('a');
+    a.href = dlUrl;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast(`Downloading "${name}"...`, 'teal');
+    return;
+  }
+
+  // 4. On iPhone / Mobile (or cross-origin Tunnel), fetch binary Blob over HTTPS, cache in IndexedDB, & open iOS Save Sheet!
+  const candidateUrls = [];
+  if (dlUrl) {
+    if (/^https?:\/\//i.test(dlUrl)) candidateUrls.push(dlUrl);
+    else if (!isGh) candidateUrls.push(dlUrl);
+    else {
+      const eps = await getEffectiveSyncEndpoints();
+      for (const ep of eps) candidateUrls.push(`${ep}${dlUrl.startsWith('/') ? '' : '/'}${dlUrl}`);
+    }
+  }
+  if (candidateUrls.length) {
+    toast(`⬇ Fetching "${name}" for your device...`, 'gold');
+    for (const tryUrl of candidateUrls) {
+      try {
+        const r = await fetch(tryUrl, { headers: { 'ngrok-skip-browser-warning': 'true' } });
+        if (r && r.ok) {
+          const blob = await r.blob();
+          if (blob && blob.size > 0) {
+            const finalMime = blob.type && blob.type !== 'application/octet-stream' ? blob.type : mime;
+            const f = new File([blob], name, { type: finalMime });
+            if (idbId) saveBlobToIdb(idbId, f);
+            return deliverFileToUser(f, tryUrl, true);
+          }
+        }
+      } catch {}
+    }
+  }
+
+  // 5. Offline Fallback: If Mac is asleep/unreachable, build Offline Reader Edition or text document!
+  if (fallbackBookId) {
+    const bkFile = buildOfflineBookTextFile(fallbackBookId);
+    if (bkFile) {
+      toast('Mac PDF server offline — prepared full Offline Reader Edition!', 'gold');
+      return deliverFileToUser(bkFile, '', true);
+    }
+  }
+  if (fallbackText) {
+    const txtName = /\.(txt|md|json|csv|html|py|js)$/i.test(name) ? name : `${name.replace(/\.[^.]+$/, '')}.txt`;
+    const f = new File([fallbackText], txtName, { type: 'text/plain;charset=utf-8' });
+    return deliverFileToUser(f, '', true);
+  }
+  toast('Connect your Mac Sanctum (or tap Sync) to download the original binary PDF onto mobile.', 'gold');
+}
+
+async function downloadCodexBookOnDevice(bookId) {
+  const bk = (state.brain?.books || []).find(b => b && b.id === bookId);
+  if (!bk) return;
+  const pdfUrl = bk.pdfFile ? `/api/books/pdf/${encodeURIComponent(bk.id)}` : '';
+  const fname = bk.pdfFile || `${String(bk.title || 'Book').replace(/[^a-zA-Z0-9._ -]/g, '')}.txt`;
+  const safeIdb = bk.pdfFile ? `abook_${bk.id}` : '';
+  await smartSaveOrDownloadFile({
+    url: pdfUrl,
+    idbId: safeIdb,
+    name: fname,
+    mime: bk.pdfFile ? 'application/pdf' : 'text/plain',
+    fallbackBookId: bk.id
+  });
+}
+
+function scanClientConvoMedia(extraCatalogItems = []) {
   const st = getClientMediaStore();
   const deleted = new Set(st.deletedIds || []);
   const map = new Map();
   (st.items || []).forEach(it => { if (it && it.id && !deleted.has(it.id)) map.set(it.id, it); });
+  (extraCatalogItems || []).forEach(it => { if (it && it.id && !deleted.has(it.id) && !map.has(it.id)) map.set(it.id, it); });
+
   for (const m of (state.convo || [])) {
     if (!m) continue;
     const ts = m.ts || Date.now();
@@ -6456,7 +6750,7 @@ function scanClientConvoMedia() {
       m.images.forEach((im, idx) => {
         const id = `msg_img_main_${ts}_${idx}`;
         if (deleted.has(id) || map.has(id) || !im.thumb) return;
-        map.set(id, { id, name: im.name || `Photo (${new Date(ts).toLocaleDateString('en-GB')})`, sender: m.role === 'assistant' ? 'assistant' : 'user', category: 'image', previewUrl: im.thumb, convoTitle: 'Chat', ts });
+        map.set(id, { id, name: im.name || `Photo (${new Date(ts).toLocaleDateString('en-GB')})`, sender: m.role === 'assistant' ? 'assistant' : 'user', category: 'image', mime: 'image/jpeg', previewUrl: im.thumb, downloadUrl: im.thumb, convoTitle: 'Chat', ts });
       });
     }
     if (m.role === 'assistant' && typeof m.content === 'string' && m.content.includes('![')) {
@@ -6465,7 +6759,7 @@ function scanClientConvoMedia() {
       while ((match = rx.exec(m.content)) !== null) {
         const id = `ai_art_main_${ts}_${aIdx++}`;
         if (deleted.has(id) || map.has(id)) continue;
-        map.set(id, { id, name: match[1] || 'Poseidon Generated Vision', sender: 'assistant', category: 'ai_art', previewUrl: match[2], convoTitle: 'Chat', ts });
+        map.set(id, { id, name: match[1] || 'Poseidon Generated Vision', sender: 'assistant', category: 'ai_art', mime: 'image/png', previewUrl: match[2], downloadUrl: match[2], convoTitle: 'Chat', ts });
       }
     }
     if (m.role === 'user' && typeof m.content === 'string' && m.content.includes('=== ATTACHED FILE:')) {
@@ -6475,33 +6769,116 @@ function scanClientConvoMedia() {
         const fname = fm[1].trim();
         const id = `msg_doc_main_${ts}_${fIdx++}`;
         if (deleted.has(id) || map.has(id)) continue;
-        map.set(id, { id, name: fname, sender: 'user', category: /\.pdf$/i.test(fname) ? 'document' : 'code_text', snippet: fm[2].slice(0, 220), sizeLabel: `${Math.max(1, Math.round(fm[2].length / 1024))} KB`, convoTitle: 'Chat', ts });
+        map.set(id, { id, name: fname, sender: 'user', category: /\.pdf$/i.test(fname) ? 'document' : 'code_text', snippet: fm[2].slice(0, 220), fullText: fm[2].slice(0, 60000), sizeLabel: `${Math.max(1, Math.round(fm[2].length / 1024))} KB`, convoTitle: 'Chat', ts });
       }
     }
+  }
+  // Ensure any Codex books with uploaded PDFs also appear if catalog wasn't fetched yet
+  for (const bk of (state.brain?.books || [])) {
+    if (!bk || !bk.pdfFile) continue;
+    const id = `abook_fallback_${bk.id}`;
+    const alreadyHasBook = Array.from(map.values()).some(x => x.bookId === bk.id || x.name === bk.pdfFile);
+    if (deleted.has(id) || alreadyHasBook) continue;
+    map.set(id, {
+      id,
+      name: bk.pdfFile,
+      displayTitle: bk.title,
+      bookId: bk.id,
+      author: bk.author || '',
+      sender: 'user',
+      category: 'library_pdf',
+      mime: 'application/pdf',
+      downloadUrl: `/api/books/pdf/${encodeURIComponent(bk.id)}`,
+      snippet: String(bk.summary || '').slice(0, 220),
+      sizeLabel: `${bk.totalPages ? bk.totalPages + 'p · ' : ''}PDF`,
+      convoTitle: 'Sacred Codex Upload',
+      ts: 1793000000000
+    });
   }
   return Array.from(map.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
 }
 
+function absolutizeMediaItemUrls(items, baseOrigin) {
+  if (!baseOrigin) return items || [];
+  const cleanBase = baseOrigin.replace(/\/+$/, '');
+  return (items || []).map(it => {
+    const copy = { ...it };
+    if (copy.downloadUrl && copy.downloadUrl.startsWith('/')) copy.downloadUrl = `${cleanBase}${copy.downloadUrl}`;
+    if (copy.previewUrl && copy.previewUrl.startsWith('/')) copy.previewUrl = `${cleanBase}${copy.previewUrl}`;
+    return copy;
+  });
+}
+
 async function fetchMediaVaultItems() {
-  if (!window.location.origin.includes('github.io')) {
+  const pill = $('#filesSyncStatusPill');
+  const st = getClientMediaStore();
+  const deleted = new Set(st.deletedIds || []);
+  const isGh = window.location.origin.includes('github.io');
+
+  // 1. Same-origin Mac or direct Tunnel page
+  if (!isGh) {
     try {
       const r = await fetch('/api/media');
       if (r.ok) {
         const d = await r.json();
-        _mediaVaultItems = d.items || [];
+        _lastLiveMediaEndpoint = window.location.origin;
+        const merged = new Map();
+        (st.items || []).forEach(it => { if (it && it.id && !deleted.has(it.id)) merged.set(it.id, it); });
+        (d.items || []).forEach(it => { if (it && it.id && !deleted.has(it.id)) merged.set(it.id, it); });
+        _mediaVaultItems = Array.from(merged.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        if (pill) pill.textContent = `Live Mac Vault · ${_mediaVaultItems.filter(isFileCategoryItem).length} files`;
         updateMediaAndFilesBadges(_mediaVaultItems);
         return _mediaVaultItems;
       }
     } catch {}
   }
-  _mediaVaultItems = scanClientConvoMedia();
+
+  // 2. Mobile GitHub Pages -> Probe Live Mac Cloudflare Tunnel / Wi-Fi Endpoints!
+  try {
+    const eps = await getEffectiveSyncEndpoints();
+    for (const ep of eps) {
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 4500);
+        const r = await fetch(`${ep}/api/media`, {
+          headers: { 'ngrok-skip-browser-warning': 'true' },
+          signal: ctrl.signal
+        });
+        clearTimeout(tid);
+        if (r && r.ok) {
+          const d = await r.json();
+          _lastLiveMediaEndpoint = ep;
+          const remoteItems = absolutizeMediaItemUrls(d.items || [], ep);
+          const merged = new Map();
+          (st.items || []).forEach(it => { if (it && it.id && !deleted.has(it.id)) merged.set(it.id, it); });
+          remoteItems.forEach(it => { if (it && it.id && !deleted.has(it.id)) merged.set(it.id, it); });
+          _mediaVaultItems = Array.from(merged.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          if (pill) pill.textContent = `Connected to Mac · ${_mediaVaultItems.filter(isFileCategoryItem).length} files`;
+          updateMediaAndFilesBadges(_mediaVaultItems);
+          return _mediaVaultItems;
+        }
+      } catch {}
+    }
+  } catch {}
+
+  // 3. Offline / Autonomous Fallback -> Load bundled files_catalog.json + IndexedDB + Codex Books
+  let catalogItems = [];
+  try {
+    const cr = await fetch('./files_catalog.json');
+    if (cr && cr.ok) {
+      const cd = await cr.json();
+      catalogItems = cd.items || [];
+    }
+  } catch {}
+  _mediaVaultItems = scanClientConvoMedia(catalogItems);
+  if (pill) pill.textContent = `Pocket Vault · ${_mediaVaultItems.filter(isFileCategoryItem).length} files`;
   updateMediaAndFilesBadges(_mediaVaultItems);
   return _mediaVaultItems;
 }
 
 function isFileCategoryItem(it) {
   if (!it) return false;
-  return ['document', 'code_text', 'converted', 'other'].includes(it.category) || /\.(pdf|txt|md|csv|json|docx|doc|rtf|odt|py|js|ts|html|css|zip)$/i.test(it.name || '');
+  return ['library_pdf', 'document', 'code_text', 'converted', 'other'].includes(it.category) || /\.(pdf|txt|md|csv|json|docx|doc|rtf|odt|py|js|ts|html|css|zip)$/i.test(it.name || '');
 }
 
 function updateMediaAndFilesBadges(items) {
@@ -6516,6 +6893,11 @@ function updateMediaAndFilesBadges(items) {
 function refreshMediaBadge() {
   fetchMediaVaultItems().catch(() => {});
 }
+
+let _activeLightboxItem = null;
+$('#mediaLightboxDownload')?.addEventListener('click', () => {
+  if (_activeLightboxItem) downloadStoredFileItem(_activeLightboxItem);
+});
 
 function renderMediaVault() {
   const modal = $('#mediaVaultModal');
@@ -6533,7 +6915,8 @@ function renderMediaVault() {
     const frame = $('#p2r3ConverterFrame');
     if (frame && !frame.getAttribute('src')) {
       const isGhHost = window.location.origin.includes('github.io');
-      frame.setAttribute('src', isGhHost ? 'https://p2r3.github.io/convert/' : '/p2r3/');
+      const srcUrl = !isGhHost ? '/p2r3/' : (_lastLiveMediaEndpoint ? `${_lastLiveMediaEndpoint}/p2r3/` : 'https://p2r3.github.io/convert/');
+      frame.setAttribute('src', srcUrl);
     }
     renderP2r3ReadyBar();
     return;
@@ -6542,19 +6925,22 @@ function renderMediaVault() {
   const q = ($('#mediaSearchInput')?.value || '').trim().toLowerCase();
   const filtered = (_mediaVaultItems || []).filter(it => {
     if (_mediaSenderFilter !== 'all' && it.sender !== _mediaSenderFilter) return false;
-    if (_mediaCatFilter !== 'all' && it.category !== _mediaCatFilter) return false;
-    if (q && !`${it.name || ''} ${it.convoTitle || ''} ${it.snippet || ''}`.toLowerCase().includes(q)) return false;
+    if (_mediaCatFilter !== 'all') {
+      if (_mediaCatFilter === 'document' && !['document', 'library_pdf', 'converted'].includes(it.category)) return false;
+      else if (_mediaCatFilter !== 'document' && it.category !== _mediaCatFilter) return false;
+    }
+    if (q && !`${it.name || ''} ${it.displayTitle || ''} ${it.convoTitle || ''} ${it.snippet || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
   const grid = $('#mediaVaultGrid');
   if (!grid) return;
   if (!filtered.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1; padding:36px 16px; text-align:center; color:var(--blue-muted);">No media items match this filter yet. Upload photos, PDFs, or files via the <b>+</b> button, or ask Poseidon to visualize a seal or scene!</div>`;
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1; padding:36px 16px; text-align:center; color:var(--blue-muted);">No media items match this filter yet. Upload photos, PDFs, or files via the <b>+</b> button!</div>`;
     return;
   }
 
-  const catNames = { image: 'Photo / Image', ai_art: 'AI Artwork', document: 'PDF / Document', code_text: 'Text / Code', other: 'File' };
+  const catNames = { image: 'Photo / Image', ai_art: 'AI Artwork', library_pdf: 'Uploaded Book PDF', document: 'PDF / Document', converted: 'Converted File', code_text: 'Text / Code', other: 'File' };
   grid.innerHTML = filtered.map((it, idx) => {
     const isUser = it.sender !== 'assistant';
     const senderBadge = `<span class="media-sender-pill ${isUser ? 'from-user' : 'from-ai'}">${isUser ? 'Sent by You' : 'From Poseidon'}</span>`;
@@ -6562,17 +6948,16 @@ function renderMediaVault() {
       ? `<img src="${esc(it.previewUrl)}" alt="${esc(it.name)}" loading="lazy" />`
       : `<div class="media-doc-preview"><strong>📄 ${esc(catNames[it.category] || 'Document')}</strong><p style="margin:6px 0 0;">${esc(it.snippet || it.sizeLabel || it.name)}</p></div>`;
     const dateStr = it.ts ? new Date(it.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    const dlHref = it.downloadUrl || it.previewUrl || '';
     return `<div class="media-card" data-mid="${esc(it.id)}" data-midx="${idx}">
       <div class="media-thumb" data-mview="${idx}">${senderBadge}${thumbInner}</div>
       <div class="media-card-body">
-        <div class="media-card-title" title="${esc(it.name)}">${esc(it.name)}</div>
+        <div class="media-card-title" title="${esc(it.name)}">${esc(it.displayTitle || it.name)}</div>
         <div class="media-card-meta">${esc(catNames[it.category] || 'Media')}${it.sizeLabel ? ' · ' + esc(it.sizeLabel) : ''} · ${esc(dateStr)}</div>
-        <div class="media-card-meta">Chat: ${esc(it.convoTitle || 'Main')}</div>
+        <div class="media-card-meta">${esc(it.convoTitle || 'Vault')}</div>
         <div class="media-card-actions">
-          <div style="display:flex; gap:5px;">
-            <button type="button" class="media-act-btn" data-mask="${idx}">Ask Poseidon</button>
-            ${dlHref ? `<a href="${esc(dlHref)}" download="${esc(it.name || 'media')}" target="_blank" rel="noopener" class="media-act-btn">Open</a>` : ''}
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="media-act-btn" data-mask="${idx}">Ask</button>
+            <button type="button" class="media-act-btn" data-mdl="${idx}">⬇ Save</button>
           </div>
           <button type="button" class="media-act-btn danger" data-mdel="${esc(it.id)}" title="Delete media">Delete</button>
         </div>
@@ -6585,14 +6970,20 @@ function renderMediaVault() {
       const it = filtered[Number(el.dataset.mview)];
       if (!it) return;
       if (it.previewUrl) {
+        _activeLightboxItem = it;
         $('#mediaLightboxImg').src = it.previewUrl;
         $('#mediaLightboxCaption').textContent = `${it.name} (${it.sender === 'assistant' ? 'Sent by Poseidon' : 'Sent by You'})`;
-        $('#mediaLightboxDownload').href = it.downloadUrl || it.previewUrl;
         $('#mediaLightbox')?.classList.remove('hidden');
-      } else if (it.downloadUrl) {
-        window.open(it.downloadUrl, '_blank');
+      } else {
+        $('#mediaVaultModal')?.classList.add('hidden');
+        $('#filesVaultModal')?.classList.remove('hidden');
+        openFileInViewer(it);
       }
     };
+  });
+
+  grid.querySelectorAll('[data-mdl]').forEach(btn => {
+    btn.onclick = () => downloadStoredFileItem(filtered[Number(btn.dataset.mdl)]);
   });
 
   grid.querySelectorAll('[data-mask]').forEach(btn => {
@@ -6615,13 +7006,15 @@ function renderMediaVault() {
   grid.querySelectorAll('[data-mdel]').forEach(btn => {
     btn.onclick = async () => {
       const id = btn.dataset.mdel;
-      if (!confirm('Delete this media item permanently?')) return;
+      if (!confirm('Delete this item from your Media Vault?')) return;
       const st = getClientMediaStore();
       if (!st.deletedIds.includes(id)) st.deletedIds.push(id);
       st.items = (st.items || []).filter(x => x.id !== id);
       saveClientMediaStore(st);
-      if (!window.location.origin.includes('github.io')) {
-        await fetch(`/api/media/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+      await deleteBlobFromIdb(id);
+      const delBase = !window.location.origin.includes('github.io') ? '' : _lastLiveMediaEndpoint;
+      if (delBase !== '' || !window.location.origin.includes('github.io')) {
+        await fetch(`${delBase}/api/media/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'ngrok-skip-browser-warning': 'true' } }).catch(() => {});
       }
       await fetchMediaVaultItems();
       renderMediaVault();
@@ -6630,20 +7023,292 @@ function renderMediaVault() {
   });
 }
 
+// ==================== INSTANT CLIENT + TUNNEL FILE CONVERTER & p2r3 BRIDGE ====================
 let _savedDraftBeforeConvert = '';
-let _p2r3ReadyQueue = []; // Array of File objects captured from p2r3
+let _p2r3ReadyQueue = [];
+let _quickPickedFile = null;
 
-function triggerBrowserFileDownload(fileObj) {
-  if (!fileObj) return;
-  const u = URL.createObjectURL(fileObj);
-  const a = document.createElement('a');
-  a.href = u;
-  a.download = fileObj.name || 'converted_file';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 3000);
+function buildPdfFromJpegBytes(jpegBytes, imgW, imgH) {
+  const enc = new TextEncoder();
+  const maxDim = 595;
+  const scale = Math.min(1, maxDim / Math.max(imgW || 600, imgH || 800));
+  const pw = Math.max(72, Math.round((imgW || 600) * scale));
+  const ph = Math.max(72, Math.round((imgH || 800) * scale));
+
+  const chunks = [];
+  let offset = 0;
+  const pushStr = (s) => { const b = enc.encode(s); chunks.push(b); offset += b.length; };
+  const pushBin = (b) => { chunks.push(b); offset += b.length; };
+  const xref = [0];
+
+  pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+  xref.push(offset);
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  xref.push(offset);
+  pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  xref.push(offset);
+  pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+  xref.push(offset);
+  pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+  pushBin(jpegBytes);
+  pushStr('\nendstream\nendobj\n');
+  const contentCmd = `q\n${pw} 0 0 ${ph} 0 0 cm\n/Im0 Do\nQ\n`;
+  xref.push(offset);
+  pushStr(`5 0 obj\n<< /Length ${contentCmd.length} >>\nstream\n${contentCmd}endstream\nendobj\n`);
+  const xrefOffset = offset;
+  pushStr(`xref\n0 6\n0000000000 65535 f \n`);
+  for (let i = 1; i <= 5; i++) pushStr(`${String(xref[i]).padStart(10, '0')} 00000 n \n`);
+  pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  const out = new Uint8Array(offset);
+  let pos = 0;
+  for (const c of chunks) { out.set(c, pos); pos += c.length; }
+  return new Blob([out], { type: 'application/pdf' });
 }
+
+function buildPdfFromText(title, rawText) {
+  const cleanAscii = (s) => String(s || '')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, ' ');
+  const escPdf = (s) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+
+  const wrapped = [];
+  if (title) { wrapped.push(cleanAscii(title), ''); }
+  for (const para of cleanAscii(rawText).split(/\r?\n/)) {
+    if (!para.trim()) { wrapped.push(''); continue; }
+    const words = para.split(/\s+/);
+    let cur = '';
+    for (const w of words) {
+      if ((cur + ' ' + w).trim().length > 84) {
+        if (cur) wrapped.push(cur);
+        cur = w.slice(0, 84);
+      } else {
+        cur = cur ? `${cur} ${w}` : w;
+      }
+    }
+    if (cur) wrapped.push(cur);
+  }
+  if (!wrapped.length) wrapped.push(' ');
+
+  const linesPerPage = 48;
+  const pages = [];
+  for (let i = 0; i < wrapped.length; i += linesPerPage) pages.push(wrapped.slice(i, i + linesPerPage));
+
+  const enc = new TextEncoder();
+  const chunks = [];
+  let offset = 0;
+  const pushStr = (s) => { const b = enc.encode(s); chunks.push(b); offset += b.length; };
+  const xref = [0];
+
+  pushStr('%PDF-1.4\n');
+  xref.push(offset);
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  const kidsRefs = pages.map((_, idx) => `${4 + idx * 2} 0 R`).join(' ');
+  xref.push(offset);
+  pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kidsRefs}] /Count ${pages.length} >>\nendobj\n`);
+  xref.push(offset);
+  pushStr('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+
+  pages.forEach((pLines, idx) => {
+    const pageObjId = 4 + idx * 2;
+    const streamObjId = pageObjId + 1;
+    const ops = ['BT', '/F1 10.5 Tf', '50 790 Td', '15 TL'];
+    pLines.forEach((ln, li) => ops.push(li === 0 ? `(${escPdf(ln)}) Tj` : `T* (${escPdf(ln)}) Tj`));
+    ops.push('ET');
+    const streamTxt = ops.join('\n') + '\n';
+    xref.push(offset);
+    pushStr(`${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${streamObjId} 0 R >>\nendobj\n`);
+    xref.push(offset);
+    pushStr(`${streamObjId} 0 obj\n<< /Length ${streamTxt.length} >>\nstream\n${streamTxt}endstream\nendobj\n`);
+  });
+
+  const totalObjs = xref.length;
+  const xrefOffset = offset;
+  pushStr(`xref\n0 ${totalObjs}\n0000000000 65535 f \n`);
+  for (let i = 1; i < totalObjs; i++) pushStr(`${String(xref[i]).padStart(10, '0')} 00000 n \n`);
+  pushStr(`trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  const out = new Uint8Array(offset);
+  let pos = 0;
+  for (const c of chunks) { out.set(c, pos); pos += c.length; }
+  return new Blob([out], { type: 'application/pdf' });
+}
+
+async function stageConvertedFileIntoQueue(convFile) {
+  if (!convFile) return;
+  _p2r3ReadyQueue.push(convFile);
+  renderP2r3ReadyBar();
+  const sizeLabel = convFile.size >= 1024 * 1024
+    ? `${(convFile.size / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(convFile.size / 1024))} KB`;
+  let previewUrl = '';
+  if (/^image\//i.test(convFile.type)) {
+    previewUrl = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result || ''));
+      r.onerror = () => res('');
+      r.readAsDataURL(convFile);
+    });
+  }
+  recordClientMedia({ name: convFile.name, sender: 'user', category: 'converted', mime: convFile.type, previewUrl, sizeLabel }, convFile);
+
+  const apiBase = !window.location.origin.includes('github.io') ? '' : _lastLiveMediaEndpoint;
+  if (!window.location.origin.includes('github.io') || apiBase) {
+    try {
+      const b64 = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result || '').split(',')[1] || '');
+        r.onerror = rej;
+        r.readAsDataURL(convFile);
+      });
+      fetch(`${apiBase}/api/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        body: JSON.stringify({ name: convFile.name, sender: 'user', category: 'converted', mime: convFile.type, dataBase64: b64, sizeLabel })
+      }).then(() => refreshMediaBadge()).catch(() => {});
+    } catch {}
+  }
+}
+
+async function runQuickConvert(srcFile, targetFmt) {
+  if (!srcFile) {
+    toast('Choose a file or photo first!', 'gold');
+    $('#quickConvertFileInput')?.click();
+    return;
+  }
+  const stem = srcFile.name.replace(/\.[^.]+$/, '') || 'converted';
+  const inExt = ((srcFile.name.split('.').pop() || '').toLowerCase());
+  const isImg = /^image\//i.test(srcFile.type) || ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg', 'heic', 'heif'].includes(inExt);
+  const btn = $('#quickConvertRunBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Converting...'; }
+
+  try {
+    // 1. Client-side Image -> JPG / PNG / WEBP / PDF (instant on iPhone & Mac!)
+    if (isImg && ['jpg', 'png', 'webp', 'pdf'].includes(targetFmt)) {
+      const imgLoaded = await new Promise((resolve, reject) => {
+        const u = URL.createObjectURL(srcFile);
+        const im = new Image();
+        im.onload = () => { URL.revokeObjectURL(u); resolve(im); };
+        im.onerror = () => { URL.revokeObjectURL(u); reject(new Error('NEEDS_SERVER')); };
+        im.src = u;
+      }).catch(() => null);
+
+      if (imgLoaded) {
+        const canvas = document.createElement('canvas');
+        canvas.width = imgLoaded.naturalWidth || imgLoaded.width;
+        canvas.height = imgLoaded.naturalHeight || imgLoaded.height;
+        const ctx = canvas.getContext('2d');
+        if (targetFmt === 'jpg' || targetFmt === 'pdf') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(imgLoaded, 0, 0);
+        if (targetFmt === 'pdf') {
+          const jpgBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.9));
+          const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+          const pdfBlob = buildPdfFromJpegBytes(jpgBytes, canvas.width, canvas.height);
+          const outFile = new File([pdfBlob], `${stem}.pdf`, { type: 'application/pdf' });
+          await stageConvertedFileIntoQueue(outFile);
+          toast(`Converted to "${outFile.name}" — tap Save or Send to Poseidon!`, 'teal');
+          return;
+        }
+        const mimeMap = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+        const outBlob = await new Promise(r => canvas.toBlob(r, mimeMap[targetFmt], 0.92));
+        if (outBlob) {
+          const outFile = new File([outBlob], `${stem}.${targetFmt}`, { type: mimeMap[targetFmt] });
+          await stageConvertedFileIntoQueue(outFile);
+          toast(`Converted to "${outFile.name}" — tap Save or Send to Poseidon!`, 'teal');
+          return;
+        }
+      }
+    }
+
+    // 2. Client-side Text / Markdown / JSON / CSV / HTML -> PDF / TXT / MD / HTML
+    const isTextLike = /^text\//i.test(srcFile.type) || ['txt', 'md', 'csv', 'json', 'html', 'htm', 'xml', 'js', 'ts', 'py', 'css', 'log'].includes(inExt);
+    if (isTextLike && ['pdf', 'txt', 'md', 'html'].includes(targetFmt)) {
+      const rawTxt = await srcFile.text();
+      if (targetFmt === 'pdf') {
+        const pdfBlob = buildPdfFromText(stem, rawTxt);
+        const outFile = new File([pdfBlob], `${stem}.pdf`, { type: 'application/pdf' });
+        await stageConvertedFileIntoQueue(outFile);
+        toast(`Converted to "${outFile.name}" — tap Save or Send to Poseidon!`, 'teal');
+        return;
+      }
+      let outBody = rawTxt;
+      let outMime = 'text/plain;charset=utf-8';
+      if (targetFmt === 'html') {
+        outMime = 'text/html;charset=utf-8';
+        outBody = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(stem)}</title><style>body{font-family:-apple-system,sans-serif;background:#FAF6EE;color:#12294D;max-width:760px;margin:24px auto;padding:0 18px;line-height:1.65;white-space:pre-wrap;}</style></head><body><h1>${esc(stem)}</h1>${esc(rawTxt)}</body></html>`;
+      } else if (targetFmt === 'md') {
+        outMime = 'text/markdown;charset=utf-8';
+      }
+      const outFile = new File([outBody], `${stem}.${targetFmt}`, { type: outMime });
+      await stageConvertedFileIntoQueue(outFile);
+      toast(`Converted to "${outFile.name}" — tap Save or Send to Poseidon!`, 'teal');
+      return;
+    }
+
+    // 3. Server / Mac Tunnel Conversion (HEIC, DOCX, PDF -> TXT/MD, RTF, ODT)
+    const eps = !window.location.origin.includes('github.io') ? [''] : await getEffectiveSyncEndpoints();
+    const b64 = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result || '').split(',')[1] || '');
+      r.onerror = rej;
+      r.readAsDataURL(srcFile);
+    });
+    for (const ep of eps) {
+      try {
+        const r = await fetch(`${ep}/api/convert-file`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({ name: srcFile.name, mime: srcFile.type || '', data: b64, targetFormat: targetFmt })
+        });
+        if (r && r.ok) {
+          const d = await r.json();
+          if (d && d.ok && d.dataBase64) {
+            const bin = atob(d.dataBase64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            const outFile = new File([arr], d.name || `${stem}.${targetFmt}`, { type: d.mime || 'application/octet-stream' });
+            _p2r3ReadyQueue.push(outFile);
+            renderP2r3ReadyBar();
+            saveBlobToIdb(d.mediaId || ('conv_' + Date.now()), outFile);
+            refreshMediaBadge();
+            toast(`Converted to "${outFile.name}" — tap Save or Send to Poseidon!`, 'teal');
+            return;
+          }
+        }
+      } catch {}
+    }
+
+    // 4. Fallback to p2r3 engine below
+    pushFileIntoP2r3(srcFile);
+    toast('Loaded into p2r3 Universal Engine below — pick format & hit Convert!', 'gold');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '2. Convert Now'; }
+  }
+}
+
+$('#quickConvertFileInput')?.addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (f) {
+    _quickPickedFile = f;
+    if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `📄 ${f.name}`;
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    const sel = $('#quickConvertFormatSelect');
+    if (sel) {
+      if (ext === 'pdf') sel.value = 'txt';
+      else if (['heic', 'heif', 'png', 'webp'].includes(ext)) sel.value = 'jpg';
+      else if (['jpg', 'jpeg'].includes(ext)) sel.value = 'pdf';
+    }
+  }
+});
+$('#quickConvertRunBtn')?.addEventListener('click', () => {
+  const fmt = $('#quickConvertFormatSelect')?.value || 'pdf';
+  runQuickConvert(_quickPickedFile, fmt);
+});
 
 function renderP2r3ReadyBar() {
   const bar = $('#p2r3ReadyBar');
@@ -6652,7 +7317,7 @@ function renderP2r3ReadyBar() {
   bar.classList.toggle('hidden', !_p2r3ReadyQueue.length);
   listEl.innerHTML = `<strong style="font-size:12px; color:var(--blue-accent); margin-right:4px;">Converted &amp; Ready (${_p2r3ReadyQueue.length}):</strong>` +
     _p2r3ReadyQueue.map((f, i) =>
-      `<div class="att-file-chip"><span>✓ ${esc(f.name)}</span><small>${Math.max(1, Math.round(f.size / 1024))}KB</small><button type="button" data-dl-p2r3="${i}" title="Download file">⬇</button><button type="button" data-rm-p2r3="${i}" title="Remove">×</button></div>`
+      `<div class="att-file-chip"><span>✓ ${esc(f.name)}</span><small>${Math.max(1, Math.round(f.size / 1024))}KB</small><button type="button" data-dl-p2r3="${i}" title="Save / Download file">⬇</button><button type="button" data-rm-p2r3="${i}" title="Remove">×</button></div>`
     ).join('');
   listEl.querySelectorAll('[data-dl-p2r3]').forEach(b => {
     b.onclick = () => triggerBrowserFileDownload(_p2r3ReadyQueue[Number(b.dataset.dlP2r3)]);
@@ -6667,6 +7332,8 @@ function renderP2r3ReadyBar() {
 
 function pushFileIntoP2r3(file) {
   if (!file) return;
+  _quickPickedFile = file;
+  if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `📄 ${file.name}`;
   const frame = $('#p2r3ConverterFrame');
   if (!frame) return;
   const reader = new FileReader();
@@ -6699,19 +7366,15 @@ $('#p2r3ConverterFrame')?.addEventListener('load', () => {
 $('#p2r3DirectInput')?.addEventListener('change', (e) => {
   const f = e.target.files?.[0];
   if (f) {
-    if (window.location.origin.includes('github.io')) {
-      // On GitHub Pages cross-origin, stage file directly or let user pick target in frame
-      _p2r3ReadyQueue.push(f);
-      renderP2r3ReadyBar();
-    } else {
-      pushFileIntoP2r3(f);
-      toast(`Loaded "${f.name}" into p2r3 — choose output format & hit Convert!`, 'teal');
-    }
+    _quickPickedFile = f;
+    if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `📄 ${f.name}`;
+    pushFileIntoP2r3(f);
+    toast(`Selected "${f.name}" — tap Convert Now above or use p2r3 below!`, 'teal');
   }
   e.target.value = '';
 });
 
-window.addEventListener('message', (ev) => {
+window.addEventListener('message', async (ev) => {
   const d = ev.data || {};
   if (d.type === 'P2R3_CONVERTED_FILE' && d.base64) {
     try {
@@ -6719,19 +7382,8 @@ window.addEventListener('message', (ev) => {
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       const convFile = new File([arr], d.name || 'converted_file', { type: d.mime || 'application/octet-stream' });
-      _p2r3ReadyQueue.push(convFile);
-      renderP2r3ReadyBar();
-      const sizeLabel = `${Math.max(1, Math.round(convFile.size / 1024))} KB`;
-      if (!window.location.origin.includes('github.io')) {
-        fetch('/api/media', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: convFile.name, sender: 'user', category: 'converted', mime: convFile.type, dataBase64: d.base64, sizeLabel })
-        }).then(() => refreshMediaBadge()).catch(() => {});
-      } else {
-        recordClientMedia({ name: convFile.name, sender: 'user', category: 'converted', sizeLabel });
-      }
-      toast(`Converted "${convFile.name}" — Download or Send to Poseidon ▾!`, 'gold');
+      await stageConvertedFileIntoQueue(convFile);
+      toast(`Converted "${convFile.name}" — tap Save or Send to Poseidon ▾!`, 'gold');
     } catch {}
   } else if (d.type === 'P2R3_FILE_LOADED' && d.name) {
     toast(`"${d.name}" loaded in converter — pick output format & click Convert`, 'teal');
@@ -6749,17 +7401,15 @@ document.addEventListener('click', (e) => {
 });
 
 $('#p2r3DownloadAllBtn')?.addEventListener('click', () => {
-  _p2r3ReadyQueue.forEach(f => triggerBrowserFileDownload(f));
-  toast('Downloading converted file(s)...', 'teal');
+  if (_p2r3ReadyQueue[0]) triggerBrowserFileDownload(_p2r3ReadyQueue[0]);
 });
 
 document.querySelectorAll('[data-p2r3-send]').forEach(btn => {
   btn.onclick = async () => {
-    const mode = btn.dataset.p2r3Send; // 'current' | 'new' | 'download'
+    const mode = btn.dataset.p2r3Send;
     $('#p2r3SendDropdown')?.classList.add('hidden');
     if (mode === 'download') {
-      _p2r3ReadyQueue.forEach(f => triggerBrowserFileDownload(f));
-      toast('Downloaded converted file(s) to your device!', 'teal');
+      if (_p2r3ReadyQueue[0]) triggerBrowserFileDownload(_p2r3ReadyQueue[0]);
       return;
     }
     const filesToAttach = _p2r3ReadyQueue.splice(0, _p2r3ReadyQueue.length);
@@ -6771,11 +7421,8 @@ document.querySelectorAll('[data-p2r3-send]').forEach(btn => {
       pendingImages = [];
       pendingFiles = [];
       renderAttachPreview();
-    } else {
-      // Restore whatever was typed before entering converter (if input is currently empty)
-      if (!input.value && _savedDraftBeforeConvert) {
-        input.value = _savedDraftBeforeConvert;
-      }
+    } else if (!input.value && _savedDraftBeforeConvert) {
+      input.value = _savedDraftBeforeConvert;
     }
     await addDocFiles(filesToAttach);
     autosize();
@@ -6784,33 +7431,21 @@ document.querySelectorAll('[data-p2r3-send]').forEach(btn => {
   };
 });
 
-// ==================== DEDICATED SIDEBAR FILES VAULT (VIEW, DOWNLOAD, DELETE) ====================
+// ==================== DEDICATED SIDEBAR & MOBILE FILES VAULT ====================
 let _filesTypeFilter = 'all';
 let _activeViewingFile = null;
 
-function getFileDownloadHref(it) {
-  if (!it) return '';
-  if (it.downloadUrl) return it.downloadUrl.includes('?') ? `${it.downloadUrl}&download=1` : `${it.downloadUrl}?download=1`;
-  if (it.previewUrl) return it.previewUrl;
-  return '';
-}
-
 function downloadStoredFileItem(it) {
   if (!it) return;
-  const href = getFileDownloadHref(it);
-  if (href && !window.location.origin.includes('github.io')) {
-    const a = document.createElement('a');
-    a.href = href;
-    a.download = it.name || 'file';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    return;
-  }
-  const content = it.fullText || it.snippet || '';
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-  const f = new File([blob], it.name || 'document.txt', { type: 'text/plain' });
-  triggerBrowserFileDownload(f);
+  const href = it.downloadUrl || it.previewUrl || '';
+  smartSaveOrDownloadFile({
+    url: href,
+    idbId: it.id,
+    name: it.name || 'file',
+    mime: it.mime || 'application/octet-stream',
+    fallbackBookId: it.bookId || '',
+    fallbackText: it.fullText || it.snippet || ''
+  });
 }
 
 async function openFileInViewer(it) {
@@ -6818,7 +7453,7 @@ async function openFileInViewer(it) {
   _activeViewingFile = it;
   $('#filesListWrap')?.classList.add('hidden');
   $('#fileViewerPane')?.classList.remove('hidden');
-  $('#fileViewerTitle').textContent = it.name || 'File';
+  $('#fileViewerTitle').textContent = it.displayTitle || it.name || 'File';
   const dlBtn = $('#fileViewerDownloadBtn');
   if (dlBtn) {
     dlBtn.onclick = (e) => { e.preventDefault(); downloadStoredFileItem(it); };
@@ -6826,23 +7461,68 @@ async function openFileInViewer(it) {
   const bodyEl = $('#fileViewerBody');
   if (!bodyEl) return;
   const ext = ((it.name || '').split('.').pop() || '').toLowerCase();
-  if ((ext === 'pdf' || it.mime === 'application/pdf') && it.downloadUrl && !window.location.origin.includes('github.io')) {
+  const isMob = isMobileTouchDevice();
+
+  // Check local IndexedDB blob first
+  const localBlob = await getBlobFromIdb(it.id);
+  if (localBlob && /^image\//i.test(localBlob.type || it.mime || '')) {
+    const u = URL.createObjectURL(localBlob);
+    bodyEl.style.padding = '16px';
+    bodyEl.innerHTML = `<img src="${esc(u)}" alt="${esc(it.name)}" style="max-width:100%; border-radius:12px;" />`;
+    return;
+  }
+  if (localBlob && (ext === 'pdf' || it.mime === 'application/pdf') && !isMob) {
+    const u = URL.createObjectURL(localBlob);
+    bodyEl.style.padding = '8px';
+    bodyEl.innerHTML = `<iframe src="${esc(u)}" title="${esc(it.name)}"></iframe>`;
+    return;
+  }
+
+  // Desktop PDF iframe when server/tunnel URL is live
+  if (!isMob && (ext === 'pdf' || it.mime === 'application/pdf') && it.downloadUrl && (!window.location.origin.includes('github.io') || /^https?:\/\//i.test(it.downloadUrl))) {
     bodyEl.style.padding = '8px';
     bodyEl.innerHTML = `<iframe src="${esc(it.downloadUrl)}" title="${esc(it.name)}"></iframe>`;
     return;
   }
+
   bodyEl.style.padding = '16px 18px';
+
+  // If this PDF belongs to one of the 51 Codex books, show rich mobile-friendly chapter reader preview + 1-tap Open Full Reader!
+  if (it.bookId) {
+    ensureFullCodexChaptersLoaded();
+    const bk = (state.brain?.books || []).find(b => b && b.id === it.bookId);
+    if (bk) {
+      const chPreview = (bk.chapters || []).slice(0, 6).map(c =>
+        `<div style="margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--blue-border);"><strong>${esc(c.title || ('Chapter ' + c.number))}</strong><p style="margin:6px 0 0;">${esc(String(c.fullText || c.summary || '').slice(0, 650))}</p></div>`
+      ).join('');
+      bodyEl.innerHTML = `<div style="margin-bottom:14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="primary action-btn" id="fvOpenCodexBookBtn">📖 Open Full Book in Codex Reader (${(bk.chapters || []).length} Ch)</button>
+      </div>
+      <p style="color:var(--blue-muted); margin-top:0;">${esc(bk.summary || '')}</p>${chPreview}`;
+      $('#fvOpenCodexBookBtn')?.addEventListener('click', () => {
+        $('#filesVaultModal')?.classList.add('hidden');
+        openCodexReader(bk.id, bk.bookmarkedChapter || 1, 'reader');
+      });
+      return;
+    }
+  }
+
   if (it.previewUrl && /^image\//i.test(it.mime || '')) {
     bodyEl.innerHTML = `<img src="${esc(it.previewUrl)}" alt="${esc(it.name)}" style="max-width:100%; border-radius:12px;" />`;
     return;
   }
+  if (localBlob && !isImgMime(localBlob.type) && ext !== 'pdf') {
+    try {
+      bodyEl.textContent = (await localBlob.text()).slice(0, 100000);
+      return;
+    } catch {}
+  }
   if (it.fullText || it.snippet) {
-    if (it.downloadUrl && !it.fullText && !window.location.origin.includes('github.io')) {
+    if (it.downloadUrl && !it.fullText && (!window.location.origin.includes('github.io') || /^https?:\/\//i.test(it.downloadUrl))) {
       try {
-        const r = await fetch(it.downloadUrl);
-        if (r.ok) {
-          const full = await r.text();
-          bodyEl.textContent = full.slice(0, 100000);
+        const r = await fetch(it.downloadUrl, { headers: { 'ngrok-skip-browser-warning': 'true' } });
+        if (r.ok && !/pdf/i.test(r.headers.get('content-type') || '')) {
+          bodyEl.textContent = (await r.text()).slice(0, 100000);
           return;
         }
       } catch {}
@@ -6850,18 +7530,10 @@ async function openFileInViewer(it) {
     bodyEl.textContent = it.fullText || it.snippet || '';
     return;
   }
-  if (it.downloadUrl && !window.location.origin.includes('github.io')) {
-    try {
-      const r = await fetch(it.downloadUrl);
-      if (r.ok) {
-        const txt = await r.text();
-        bodyEl.textContent = txt.slice(0, 100000);
-        return;
-      }
-    } catch {}
-  }
-  bodyEl.textContent = `Binary file (${it.name}) — click Download above to save to your device.`;
+  bodyEl.textContent = `File "${it.name}" (${it.sizeLabel || 'Binary'}) is ready — tap "⬇ Save / Download" above to save it straight to your iPhone Files or Mac.`;
 }
+
+function isImgMime(m) { return /^image\//i.test(m || ''); }
 
 function renderFilesVault() {
   const modal = $('#filesVaultModal');
@@ -6872,36 +7544,39 @@ function renderFilesVault() {
   const allFiles = (_mediaVaultItems || []).filter(isFileCategoryItem);
   const filtered = allFiles.filter(it => {
     const ext = ((it.name || '').split('.').pop() || '').toLowerCase();
+    if (_filesTypeFilter === 'library' && it.category !== 'library_pdf') return false;
     if (_filesTypeFilter === 'pdf' && ext !== 'pdf' && it.mime !== 'application/pdf') return false;
     if (_filesTypeFilter === 'doc' && !(['docx', 'doc', 'rtf', 'odt'].includes(ext) || (it.category === 'document' && ext !== 'pdf'))) return false;
     if (_filesTypeFilter === 'text' && it.category !== 'code_text') return false;
     if (_filesTypeFilter === 'converted' && it.category !== 'converted') return false;
-    if (q && !`${it.name || ''} ${it.snippet || ''} ${it.convoTitle || ''}`.toLowerCase().includes(q)) return false;
+    if (q && !`${it.name || ''} ${it.displayTitle || ''} ${it.author || ''} ${it.snippet || ''} ${it.convoTitle || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
   const listEl = $('#filesVaultList');
   if (!listEl) return;
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="empty" style="padding:36px 16px; text-align:center; color:var(--blue-muted);">No uploaded or converted files match this filter yet. Upload any PDF, Word doc, text file, or convert a file via <b>+ Upload File</b>!</div>`;
+    listEl.innerHTML = `<div class="empty" style="padding:36px 16px; text-align:center; color:var(--blue-muted);">No files match this filter yet. Tap <b>+ Upload</b> or <b>🔄 Convert</b> above to add files!</div>`;
     return;
   }
 
   listEl.innerHTML = filtered.map((it, idx) => {
     const ext = (((it.name || '').includes('.') ? it.name.split('.').pop() : it.category) || 'FILE').slice(0, 4);
     const dateStr = it.ts ? new Date(it.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const titleTxt = it.displayTitle || it.name;
+    const subParts = [it.sizeLabel || 'Stored file', it.author || '', dateStr, it.convoTitle || 'Vault'].filter(Boolean);
     return `<div class="file-row-card" data-fidx="${idx}">
       <div class="file-row-main" data-fview="${idx}">
         <div class="file-ext-badge">${esc(ext)}</div>
         <div class="file-row-info">
-          <div class="file-row-title" title="${esc(it.name)}">${esc(it.name)}</div>
-          <div class="file-row-sub">${esc(it.sizeLabel || 'Stored file')} · ${esc(dateStr)} · Chat: ${esc(it.convoTitle || 'Main')}</div>
+          <div class="file-row-title" title="${esc(it.name)}">${esc(titleTxt)}</div>
+          <div class="file-row-sub">${esc(subParts.join(' · '))}</div>
         </div>
       </div>
       <div class="file-row-actions">
-        <button type="button" class="media-act-btn" data-fview="${idx}">View</button>
-        <button type="button" class="media-act-btn" data-fdl="${idx}">⬇ Download</button>
-        <button type="button" class="media-act-btn" data-fchat="${idx}">Send to Chat</button>
+        <button type="button" class="media-act-btn" data-fview="${idx}">${it.bookId ? 'Read' : 'View'}</button>
+        <button type="button" class="media-act-btn" data-fdl="${idx}">⬇ Save</button>
+        <button type="button" class="media-act-btn" data-fchat="${idx}">Ask</button>
         <button type="button" class="media-act-btn danger" data-fdel="${esc(it.id)}">Delete</button>
       </div>
     </div>`;
@@ -6919,9 +7594,9 @@ function renderFilesVault() {
       if (!it) return;
       $('#filesVaultModal')?.classList.add('hidden');
       let textBody = it.fullText || it.snippet || '';
-      if (!textBody && it.downloadUrl && !window.location.origin.includes('github.io')) {
+      if (!textBody && it.downloadUrl && !/\.pdf$/i.test(it.name || '') && (!window.location.origin.includes('github.io') || /^https?:\/\//i.test(it.downloadUrl))) {
         try {
-          const r = await fetch(it.downloadUrl);
+          const r = await fetch(it.downloadUrl, { headers: { 'ngrok-skip-browser-warning': 'true' } });
           if (r.ok) textBody = (await r.text()).slice(0, 60000);
         } catch {}
       }
@@ -6934,22 +7609,25 @@ function renderFilesVault() {
   listEl.querySelectorAll('[data-fdel]').forEach(btn => {
     btn.onclick = async () => {
       const id = btn.dataset.fdel;
-      if (!confirm('Delete this file permanently?')) return;
+      if (!confirm('Remove this file from your Files Vault?')) return;
       const st = getClientMediaStore();
       if (!st.deletedIds.includes(id)) st.deletedIds.push(id);
       st.items = (st.items || []).filter(x => x.id !== id);
       saveClientMediaStore(st);
-      if (!window.location.origin.includes('github.io')) {
-        await fetch(`/api/media/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+      await deleteBlobFromIdb(id);
+      const delBase = !window.location.origin.includes('github.io') ? '' : _lastLiveMediaEndpoint;
+      if (delBase !== '' || !window.location.origin.includes('github.io')) {
+        await fetch(`${delBase}/api/media/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'ngrok-skip-browser-warning': 'true' } }).catch(() => {});
       }
       await fetchMediaVaultItems();
       renderFilesVault();
-      toast('File deleted', 'teal');
+      toast('File removed from vault', 'teal');
     };
   });
 }
 
 async function openFilesVault() {
+  if (typeof closeGptDrawer === 'function') closeGptDrawer();
   $('#fileViewerPane')?.classList.add('hidden');
   $('#filesListWrap')?.classList.remove('hidden');
   $('#filesVaultModal')?.classList.remove('hidden');
@@ -6958,6 +7636,7 @@ async function openFilesVault() {
 }
 
 $('#openFilesVaultBtn')?.addEventListener('click', openFilesVault);
+$('#mobileFilesTopBtn')?.addEventListener('click', openFilesVault);
 $('#closeFilesVaultBtn')?.addEventListener('click', () => $('#filesVaultModal')?.classList.add('hidden'));
 $('#filesUploadBtn')?.addEventListener('click', () => $('#fileAttachInput')?.click());
 $('#filesOpenConverterBtn')?.addEventListener('click', () => {
@@ -6987,6 +7666,7 @@ $('#filesTypeTabs')?.addEventListener('click', (e) => {
 });
 
 async function openMediaVault(initialTab = 'all', fileToConvert = null) {
+  if (typeof closeGptDrawer === 'function') closeGptDrawer();
   if ($('#mediaVaultModal')?.classList.contains('hidden')) {
     _savedDraftBeforeConvert = input?.value || '';
   }
@@ -6995,6 +7675,8 @@ async function openMediaVault(initialTab = 'all', fileToConvert = null) {
   await fetchMediaVaultItems();
   renderMediaVault();
   if (fileToConvert && _mediaSenderFilter === 'converter') {
+    _quickPickedFile = fileToConvert;
+    if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `📄 ${fileToConvert.name}`;
     setTimeout(() => pushFileIntoP2r3(fileToConvert), 200);
   }
 }
@@ -7270,7 +7952,7 @@ if ($('#copyLanBtn')) {
 }
 
 // ---------- Register Service Worker for Offline / Mac-Off Access ----------
-const APP_SW_VERSION = 'poseidon-sanctum-v32';
+const APP_SW_VERSION = 'poseidon-sanctum-v50';
 if ('caches' in window) {
   caches.keys().then(keys => {
     keys.forEach(k => {
@@ -7290,7 +7972,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       }
     }
   });
-  navigator.serviceWorker.register('./sw.js?v=22', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('./sw.js?v=1796055125361', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
   }).catch(() => {});
 }
