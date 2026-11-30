@@ -2488,6 +2488,119 @@ em, i,
   line-height: 1.35;
 }
 
+/* ==================== v49: DEDICATED FILES VAULT & IN-APP FILE VIEWER ==================== */
+.files-vault-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.file-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--cream-card);
+  border: 1px solid var(--blue-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 2px 8px rgba(18, 41, 77, 0.04);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.file-row-card:hover {
+  border-color: var(--blue-border-strong);
+}
+.file-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 240px;
+  cursor: pointer;
+}
+.file-ext-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-border-strong);
+  color: var(--blue-accent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+  text-transform: uppercase;
+}
+.file-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.file-row-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-row-sub {
+  font-size: 11.5px;
+  color: var(--blue-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.file-viewer-pane {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.file-viewer-pane.hidden {
+  display: none !important;
+}
+.file-viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--cream-soft);
+  border: 1px solid var(--blue-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.file-viewer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border: 1px solid var(--blue-border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  color: var(--blue-ink);
+  font-size: 14px;
+  line-height: 1.68;
+  white-space: pre-wrap;
+}
+.file-viewer-body iframe {
+  width: 100%;
+  height: 66vh;
+  border: 0;
+  border-radius: 10px;
+}
+
 /* ==================== COMPLETE MOBILE / iPHONE MAKEOVER (v44) ==================== */
 @media (max-width: 900px) {
   .only-desktop {

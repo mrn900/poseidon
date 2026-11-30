@@ -6489,16 +6489,28 @@ async function fetchMediaVaultItems() {
       if (r.ok) {
         const d = await r.json();
         _mediaVaultItems = d.items || [];
-        const b = $('#mediaBadge');
-        if (b) b.textContent = String(_mediaVaultItems.length);
+        updateMediaAndFilesBadges(_mediaVaultItems);
         return _mediaVaultItems;
       }
     } catch {}
   }
   _mediaVaultItems = scanClientConvoMedia();
-  const b = $('#mediaBadge');
-  if (b) b.textContent = String(_mediaVaultItems.length);
+  updateMediaAndFilesBadges(_mediaVaultItems);
   return _mediaVaultItems;
+}
+
+function isFileCategoryItem(it) {
+  if (!it) return false;
+  return ['document', 'code_text', 'converted', 'other'].includes(it.category) || /\.(pdf|txt|md|csv|json|docx|doc|rtf|odt|py|js|ts|html|css|zip)$/i.test(it.name || '');
+}
+
+function updateMediaAndFilesBadges(items) {
+  const list = items || [];
+  const fileCount = list.filter(isFileCategoryItem).length;
+  const mb = $('#mediaBadge');
+  const fb = $('#filesBadge');
+  if (mb) mb.textContent = String(list.length);
+  if (fb) fb.textContent = String(fileCount);
 }
 
 function refreshMediaBadge() {
@@ -6621,6 +6633,18 @@ function renderMediaVault() {
 let _savedDraftBeforeConvert = '';
 let _p2r3ReadyQueue = []; // Array of File objects captured from p2r3
 
+function triggerBrowserFileDownload(fileObj) {
+  if (!fileObj) return;
+  const u = URL.createObjectURL(fileObj);
+  const a = document.createElement('a');
+  a.href = u;
+  a.download = fileObj.name || 'converted_file';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 3000);
+}
+
 function renderP2r3ReadyBar() {
   const bar = $('#p2r3ReadyBar');
   const listEl = $('#p2r3ReadyFiles');
@@ -6628,8 +6652,11 @@ function renderP2r3ReadyBar() {
   bar.classList.toggle('hidden', !_p2r3ReadyQueue.length);
   listEl.innerHTML = `<strong style="font-size:12px; color:var(--blue-accent); margin-right:4px;">Converted &amp; Ready (${_p2r3ReadyQueue.length}):</strong>` +
     _p2r3ReadyQueue.map((f, i) =>
-      `<div class="att-file-chip"><span>✓ ${esc(f.name)}</span><small>${Math.max(1, Math.round(f.size / 1024))}KB</small><button type="button" data-rm-p2r3="${i}">×</button></div>`
+      `<div class="att-file-chip"><span>✓ ${esc(f.name)}</span><small>${Math.max(1, Math.round(f.size / 1024))}KB</small><button type="button" data-dl-p2r3="${i}" title="Download file">⬇</button><button type="button" data-rm-p2r3="${i}" title="Remove">×</button></div>`
     ).join('');
+  listEl.querySelectorAll('[data-dl-p2r3]').forEach(b => {
+    b.onclick = () => triggerBrowserFileDownload(_p2r3ReadyQueue[Number(b.dataset.dlP2r3)]);
+  });
   listEl.querySelectorAll('[data-rm-p2r3]').forEach(b => {
     b.onclick = () => {
       _p2r3ReadyQueue.splice(Number(b.dataset.rmP2r3), 1);
@@ -6694,7 +6721,17 @@ window.addEventListener('message', (ev) => {
       const convFile = new File([arr], d.name || 'converted_file', { type: d.mime || 'application/octet-stream' });
       _p2r3ReadyQueue.push(convFile);
       renderP2r3ReadyBar();
-      toast(`Converted "${convFile.name}" — tap Send to Poseidon ▾!`, 'gold');
+      const sizeLabel = `${Math.max(1, Math.round(convFile.size / 1024))} KB`;
+      if (!window.location.origin.includes('github.io')) {
+        fetch('/api/media', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: convFile.name, sender: 'user', category: 'converted', mime: convFile.type, dataBase64: d.base64, sizeLabel })
+        }).then(() => refreshMediaBadge()).catch(() => {});
+      } else {
+        recordClientMedia({ name: convFile.name, sender: 'user', category: 'converted', sizeLabel });
+      }
+      toast(`Converted "${convFile.name}" — Download or Send to Poseidon ▾!`, 'gold');
     } catch {}
   } else if (d.type === 'P2R3_FILE_LOADED' && d.name) {
     toast(`"${d.name}" loaded in converter — pick output format & click Convert`, 'teal');
@@ -6711,10 +6748,20 @@ document.addEventListener('click', (e) => {
   }
 });
 
+$('#p2r3DownloadAllBtn')?.addEventListener('click', () => {
+  _p2r3ReadyQueue.forEach(f => triggerBrowserFileDownload(f));
+  toast('Downloading converted file(s)...', 'teal');
+});
+
 document.querySelectorAll('[data-p2r3-send]').forEach(btn => {
   btn.onclick = async () => {
-    const mode = btn.dataset.p2r3Send; // 'current' | 'new'
+    const mode = btn.dataset.p2r3Send; // 'current' | 'new' | 'download'
     $('#p2r3SendDropdown')?.classList.add('hidden');
+    if (mode === 'download') {
+      _p2r3ReadyQueue.forEach(f => triggerBrowserFileDownload(f));
+      toast('Downloaded converted file(s) to your device!', 'teal');
+      return;
+    }
     const filesToAttach = _p2r3ReadyQueue.splice(0, _p2r3ReadyQueue.length);
     renderP2r3ReadyBar();
     $('#mediaVaultModal')?.classList.add('hidden');
@@ -6735,6 +6782,208 @@ document.querySelectorAll('[data-p2r3-send]').forEach(btn => {
     input.focus();
     toast(mode === 'new' ? 'Attached to fresh message — type your prompt!' : 'Attached to your current message!', 'teal');
   };
+});
+
+// ==================== DEDICATED SIDEBAR FILES VAULT (VIEW, DOWNLOAD, DELETE) ====================
+let _filesTypeFilter = 'all';
+let _activeViewingFile = null;
+
+function getFileDownloadHref(it) {
+  if (!it) return '';
+  if (it.downloadUrl) return it.downloadUrl.includes('?') ? `${it.downloadUrl}&download=1` : `${it.downloadUrl}?download=1`;
+  if (it.previewUrl) return it.previewUrl;
+  return '';
+}
+
+function downloadStoredFileItem(it) {
+  if (!it) return;
+  const href = getFileDownloadHref(it);
+  if (href && !window.location.origin.includes('github.io')) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = it.name || 'file';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  const content = it.fullText || it.snippet || '';
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const f = new File([blob], it.name || 'document.txt', { type: 'text/plain' });
+  triggerBrowserFileDownload(f);
+}
+
+async function openFileInViewer(it) {
+  if (!it) return;
+  _activeViewingFile = it;
+  $('#filesListWrap')?.classList.add('hidden');
+  $('#fileViewerPane')?.classList.remove('hidden');
+  $('#fileViewerTitle').textContent = it.name || 'File';
+  const dlBtn = $('#fileViewerDownloadBtn');
+  if (dlBtn) {
+    dlBtn.onclick = (e) => { e.preventDefault(); downloadStoredFileItem(it); };
+  }
+  const bodyEl = $('#fileViewerBody');
+  if (!bodyEl) return;
+  const ext = ((it.name || '').split('.').pop() || '').toLowerCase();
+  if ((ext === 'pdf' || it.mime === 'application/pdf') && it.downloadUrl && !window.location.origin.includes('github.io')) {
+    bodyEl.style.padding = '8px';
+    bodyEl.innerHTML = `<iframe src="${esc(it.downloadUrl)}" title="${esc(it.name)}"></iframe>`;
+    return;
+  }
+  bodyEl.style.padding = '16px 18px';
+  if (it.previewUrl && /^image\//i.test(it.mime || '')) {
+    bodyEl.innerHTML = `<img src="${esc(it.previewUrl)}" alt="${esc(it.name)}" style="max-width:100%; border-radius:12px;" />`;
+    return;
+  }
+  if (it.fullText || it.snippet) {
+    if (it.downloadUrl && !it.fullText && !window.location.origin.includes('github.io')) {
+      try {
+        const r = await fetch(it.downloadUrl);
+        if (r.ok) {
+          const full = await r.text();
+          bodyEl.textContent = full.slice(0, 100000);
+          return;
+        }
+      } catch {}
+    }
+    bodyEl.textContent = it.fullText || it.snippet || '';
+    return;
+  }
+  if (it.downloadUrl && !window.location.origin.includes('github.io')) {
+    try {
+      const r = await fetch(it.downloadUrl);
+      if (r.ok) {
+        const txt = await r.text();
+        bodyEl.textContent = txt.slice(0, 100000);
+        return;
+      }
+    } catch {}
+  }
+  bodyEl.textContent = `Binary file (${it.name}) — click Download above to save to your device.`;
+}
+
+function renderFilesVault() {
+  const modal = $('#filesVaultModal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  document.querySelectorAll('#filesTypeTabs [data-ftype]').forEach(b => b.classList.toggle('active', b.dataset.ftype === _filesTypeFilter));
+
+  const q = ($('#filesSearchInput')?.value || '').trim().toLowerCase();
+  const allFiles = (_mediaVaultItems || []).filter(isFileCategoryItem);
+  const filtered = allFiles.filter(it => {
+    const ext = ((it.name || '').split('.').pop() || '').toLowerCase();
+    if (_filesTypeFilter === 'pdf' && ext !== 'pdf' && it.mime !== 'application/pdf') return false;
+    if (_filesTypeFilter === 'doc' && !(['docx', 'doc', 'rtf', 'odt'].includes(ext) || (it.category === 'document' && ext !== 'pdf'))) return false;
+    if (_filesTypeFilter === 'text' && it.category !== 'code_text') return false;
+    if (_filesTypeFilter === 'converted' && it.category !== 'converted') return false;
+    if (q && !`${it.name || ''} ${it.snippet || ''} ${it.convoTitle || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const listEl = $('#filesVaultList');
+  if (!listEl) return;
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty" style="padding:36px 16px; text-align:center; color:var(--blue-muted);">No uploaded or converted files match this filter yet. Upload any PDF, Word doc, text file, or convert a file via <b>+ Upload File</b>!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map((it, idx) => {
+    const ext = (((it.name || '').includes('.') ? it.name.split('.').pop() : it.category) || 'FILE').slice(0, 4);
+    const dateStr = it.ts ? new Date(it.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    return `<div class="file-row-card" data-fidx="${idx}">
+      <div class="file-row-main" data-fview="${idx}">
+        <div class="file-ext-badge">${esc(ext)}</div>
+        <div class="file-row-info">
+          <div class="file-row-title" title="${esc(it.name)}">${esc(it.name)}</div>
+          <div class="file-row-sub">${esc(it.sizeLabel || 'Stored file')} · ${esc(dateStr)} · Chat: ${esc(it.convoTitle || 'Main')}</div>
+        </div>
+      </div>
+      <div class="file-row-actions">
+        <button type="button" class="media-act-btn" data-fview="${idx}">View</button>
+        <button type="button" class="media-act-btn" data-fdl="${idx}">⬇ Download</button>
+        <button type="button" class="media-act-btn" data-fchat="${idx}">Send to Chat</button>
+        <button type="button" class="media-act-btn danger" data-fdel="${esc(it.id)}">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('[data-fview]').forEach(el => {
+    el.onclick = () => openFileInViewer(filtered[Number(el.dataset.fview)]);
+  });
+  listEl.querySelectorAll('[data-fdl]').forEach(btn => {
+    btn.onclick = () => downloadStoredFileItem(filtered[Number(btn.dataset.fdl)]);
+  });
+  listEl.querySelectorAll('[data-fchat]').forEach(btn => {
+    btn.onclick = async () => {
+      const it = filtered[Number(btn.dataset.fchat)];
+      if (!it) return;
+      $('#filesVaultModal')?.classList.add('hidden');
+      let textBody = it.fullText || it.snippet || '';
+      if (!textBody && it.downloadUrl && !window.location.origin.includes('github.io')) {
+        try {
+          const r = await fetch(it.downloadUrl);
+          if (r.ok) textBody = (await r.text()).slice(0, 60000);
+        } catch {}
+      }
+      pendingFiles.push({ name: it.name, meta: it.sizeLabel || 'Vault', text: textBody });
+      renderAttachPreview();
+      input.focus();
+      toast(`Attached "${it.name}" to your message`, 'teal');
+    };
+  });
+  listEl.querySelectorAll('[data-fdel]').forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.dataset.fdel;
+      if (!confirm('Delete this file permanently?')) return;
+      const st = getClientMediaStore();
+      if (!st.deletedIds.includes(id)) st.deletedIds.push(id);
+      st.items = (st.items || []).filter(x => x.id !== id);
+      saveClientMediaStore(st);
+      if (!window.location.origin.includes('github.io')) {
+        await fetch(`/api/media/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+      }
+      await fetchMediaVaultItems();
+      renderFilesVault();
+      toast('File deleted', 'teal');
+    };
+  });
+}
+
+async function openFilesVault() {
+  $('#fileViewerPane')?.classList.add('hidden');
+  $('#filesListWrap')?.classList.remove('hidden');
+  $('#filesVaultModal')?.classList.remove('hidden');
+  await fetchMediaVaultItems();
+  renderFilesVault();
+}
+
+$('#openFilesVaultBtn')?.addEventListener('click', openFilesVault);
+$('#closeFilesVaultBtn')?.addEventListener('click', () => $('#filesVaultModal')?.classList.add('hidden'));
+$('#filesUploadBtn')?.addEventListener('click', () => $('#fileAttachInput')?.click());
+$('#filesOpenConverterBtn')?.addEventListener('click', () => {
+  $('#filesVaultModal')?.classList.add('hidden');
+  openMediaVault('converter');
+});
+$('#fileViewerCloseBtn')?.addEventListener('click', () => {
+  $('#fileViewerPane')?.classList.add('hidden');
+  $('#filesListWrap')?.classList.remove('hidden');
+});
+$('#fileViewerAttachBtn')?.addEventListener('click', () => {
+  if (!_activeViewingFile) return;
+  $('#filesVaultModal')?.classList.add('hidden');
+  pendingFiles.push({ name: _activeViewingFile.name, meta: _activeViewingFile.sizeLabel || 'Vault', text: _activeViewingFile.fullText || _activeViewingFile.snippet || '' });
+  renderAttachPreview();
+  input.focus();
+  toast(`Attached "${_activeViewingFile.name}" to chat`, 'teal');
+});
+$('#filesSearchInput')?.addEventListener('input', renderFilesVault);
+$('#filesTypeTabs')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ftype]');
+  if (!b) return;
+  _filesTypeFilter = b.dataset.ftype;
+  $('#fileViewerPane')?.classList.add('hidden');
+  $('#filesListWrap')?.classList.remove('hidden');
+  renderFilesVault();
 });
 
 async function openMediaVault(initialTab = 'all', fileToConvert = null) {
