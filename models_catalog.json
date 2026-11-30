@@ -35,7 +35,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-3.8-flash",
       "label": "Gemini 3.8 Flash",
       "tag": "Fast"
@@ -43,7 +43,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-3.7-flash",
       "label": "Gemini 3.7 Flash",
       "tag": "Fast"
@@ -51,7 +51,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-3.6-flash",
       "label": "Gemini 3.6 Flash",
       "tag": "Fast"
@@ -59,7 +59,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-3.5-transcribe",
       "label": "Gemini 3.5 Transcribe",
       "tag": "Live"
@@ -67,7 +67,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-omni-1.2-flash",
       "label": "Gemini Omni 1.2 Flash",
       "tag": "Fast"
@@ -75,7 +75,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-omni-1.1-flash",
       "label": "Gemini Omni 1.1 Flash",
       "tag": "Fast"
@@ -83,7 +83,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-omni-flash-preview",
       "label": "Gemini Omni Flash Preview",
       "tag": "Fast"
@@ -99,7 +99,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-3.5-flash",
       "label": "Gemini 3.5 Flash",
       "tag": "Fast"
@@ -107,7 +107,7 @@
     {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
       "id": "gemini-nano-banana-2.1",
       "label": "Nano Banana 2.1",
       "tag": "Live"
@@ -350,7 +350,7 @@
     "gemini": true,
     "openai": true
   },
-  "updatedAt": "2026-11-30T19:37:37.766Z",
+  "updatedAt": "2026-11-30T20:47:15.322Z",
   "activeProvider": "gemini",
   "activeModel": "gemini-4-hydrogen",
   "keyStatus": {

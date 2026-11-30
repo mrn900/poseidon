@@ -1291,13 +1291,15 @@ function matchClientCodexBooks(latestUserText = '') {
   const words = query.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4);
 
   const TOPIC_CLUSTERS = [
-    { rx: /\b(dream|dreamt|sleep|vision|nightmare|omen|symbol|subconscious|shadow|archetype)\b/i, ids: ['book_jung_aion', 'book_third_eye_code', 'book_stavish_psychic', 'book_cannon_sacred_knowledge', 'book_anderson_expose'] },
-    { rx: /\b(money|trade|trading|account|funded|gold|mine|mining|capital|wealth|debt|dollar|usd|profit|loss|win|success|business)\b/i, ids: ['book_anderson_how_to_win', 'book_wisdom_of_solomon_1611', 'book_greene_human_nature', 'book_grabovoi_resurrection', 'book_steins_gate_codex'] },
-    { rx: /\b(pray|prayer|god|lord|church|bible|scripture|faith|court|altar|covenant|prophecy|angel|watch)\b/i, ids: ['book_spiritual_warfare_prayers', 'book_complete_enoch', 'book_enoch_pond_1881', 'book_wisdom_of_solomon_1611', 'book_gnostic_bible', 'book_milman_history_jews_vol1'] },
-    { rx: /\b(girl|woman|women|love|ex|romance|sex|lust|seed|siren|heart|relationship|states|friend)\b/i, ids: ['book_greene_human_nature', 'book_white_tigress', 'book_culling_sex_magick', 'book_anderson_ancient_magic', 'book_jung_aion'] },
-    { rx: /\b(body|shake|tremor|nerve|anxiety|drink|whiskey|wine|alcohol|sober|fast|food|tea|herb|heal|health|sick|pain)\b/i, ids: ['book_herbal_healing', 'book_hamer_gnm_biological_laws', 'book_ko_hung_alchemy', 'book_hammond_physics_spiritualism', 'book_grof_spiritual_emergency'] },
-    { rx: /\b(power|lion|king|knight|authority|command|magic|ritual|shield|enemy|sniper|gun|manipulat|control)\b/i, ids: ['book_barrett_magus', 'book_waite_ceremonial_magic', 'book_counter_mind_control', 'book_anderson_philosophy_occultism', 'book_textbook_freemasonry', 'book_anderson_hypnotism'] },
-    { rx: /\b(sound|music|song|frequency|vibration|energy|battery|magnetic|timeline|future|world)\b/i, ids: ['book_gurney_power_of_sound', 'book_steins_gate_codex', 'book_kelly_free_energy', 'book_anderson_magnetism_materials', 'book_zen_garcia_firmament'] }
+    { rx: /\b(bible|rabbi|parable|job|joseph|david|moses|jesus|yeshua|mary|magdalene|thomas|philip|peter|enoch|watcher|nephilim|archon|gnostic|apocrypha|relic|scroll|jubilee|jasher|adam|eve|solomon|genesis|hermes|pymander|maccabee|story|greek|hebrew|aramaic|suffer|why me|lost|grief|test)\b/i, ids: ['book_nlt_bible_greek_hebrew', 'book_lost_books_bible_eden', 'book_layton_gnostic_scriptures', 'book_gospel_of_peter', 'book_gnostic_bible', 'book_complete_enoch', 'book_wisdom_of_solomon_1611', 'book_secrets_of_solomon', 'book_revelation_of_genesis', 'book_hermes_divine_pymander', 'book_manly_hall_all_seeing_eye', 'book_enoch_pond_1881', 'book_milman_history_jews_vol1', 'book_zen_garcia_firmament'] },
+    { rx: /\b(no|boundar|people.?pleas|guilt|let them|change|stuck|care too much|stoic|calm|anger)\b/i, ids: ['book_marcus_aurelius_meditations', 'book_art_of_saying_no', 'book_fck_no', 'book_boundary_boss', 'book_let_them_theory', 'book_subtle_art', 'book_who_moved_my_cheese', 'book_truth_and_consequences'] },
+    { rx: /\b(dream|dreamt|sleep|vision|nightmare|omen|symbol|subconscious|shadow|archetype|astral|clairvoyan|conscious|lucid)\b/i, ids: ['book_jung_aion', 'book_panchadasi_clairvoyance', 'book_bucke_cosmic_consciousness', 'book_grof_holotropic_mind', 'book_grof_cosmic_game', 'book_tart_states_of_consciousness', 'book_third_eye_code', 'book_stavish_psychic', 'book_cannon_sacred_knowledge', 'book_anderson_expose'] },
+    { rx: /\b(money|trade|trading|account|funded|gold|mine|mining|capital|wealth|debt|dollar|usd|profit|loss|win|success|business|emperor|duty)\b/i, ids: ['book_marcus_aurelius_meditations', 'book_haanel_mental_chemistry', 'book_psychology_of_money', 'book_intelligent_investor', 'book_richest_man_babylon', 'book_diary_of_a_ceo', 'book_measure_what_matters', 'book_anderson_how_to_win', 'book_wisdom_of_solomon_1611', 'book_greene_human_nature', 'book_grabovoi_resurrection', 'book_steins_gate_codex'] },
+    { rx: /\b(pray|prayer|god|lord|church|bible|scripture|faith|court|altar|covenant|prophecy|angel|watch|exorcis|deliveran|uncross)\b/i, ids: ['book_nlt_bible_greek_hebrew', 'book_spiritual_warfare_prayers', 'book_exorcist_deliverance_manual', 'book_bruce_psychic_self_defense', 'book_cursing_and_crossing', 'book_sacred_hearth', 'book_complete_enoch', 'book_lost_books_bible_eden', 'book_enoch_pond_1881', 'book_wisdom_of_solomon_1611', 'book_gnostic_bible'] },
+    { rx: /\b(girl|woman|women|love|ex|romance|sex|lust|seed|jing|siren|heart|relationship|states|friend)\b/i, ids: ['book_jade_dragon_taoist', 'book_white_tigress', 'book_boundary_boss', 'book_art_of_saying_no', 'book_let_them_theory', 'book_greene_human_nature', 'book_culling_sex_magick', 'book_anderson_ancient_magic', 'book_jung_aion'] },
+    { rx: /\b(body|shake|tremor|nerve|anxiety|drink|whiskey|wine|alcohol|sober|fast|food|tea|herb|heal|health|sick|pain|cure|remed|reiki)\b/i, ids: ['book_3000_herbal_remedies', 'book_forbidden_cures', 'book_herbal_healing', 'book_5_principles_reiki', 'book_jade_dragon_taoist', 'book_hamer_gnm_biological_laws', 'book_ko_hung_alchemy', 'book_hammond_physics_spiritualism', 'book_grof_spiritual_emergency'] },
+    { rx: /\b(power|lion|king|knight|authority|command|magic|ritual|shield|enemy|sniper|gun|manipulat|control|matrix)\b/i, ids: ['book_bruce_psychic_self_defense', 'book_maxwell_matrix_of_power', 'book_bowart_operation_mind_control', 'book_manipulation_bible', 'book_dark_psych_12in1', 'book_crowley_magick_theory_practice', 'book_ruby_tablet', 'book_leadbeater_mystic_rites', 'book_barrett_magus', 'book_waite_ceremonial_magic', 'book_counter_mind_control', 'book_textbook_freemasonry'] },
+    { rx: /\b(sound|music|song|frequency|vibration|energy|battery|magnetic|timeline|future|world|astrolog|numerolog|star|light)\b/i, ids: ['book_tablets_of_light', 'book_esoteric_astrology', 'book_numerology_whats_in_name', 'book_haanel_mental_chemistry', 'book_gurney_power_of_sound', 'book_steins_gate_codex', 'book_kelly_free_energy', 'book_anderson_magnetism_materials', 'book_zen_garcia_firmament'] }
   ];
 
   const boostIds = new Set();
@@ -1362,10 +1364,10 @@ function buildLiveClientBrainContext(latestUserText = '') {
     `   - Never act like a yes-man, flatterer, or people-pleaser. You have your own sharp opinions, critical judgment, and independent way of thinking.`,
     `   - Do not just agree with Henri or tell him he is right when his premise, behavior, excuse, or strategy has a blind spot. Challenge his thinking directly, disagree when warranted, expose self-deception, and force his mind to adapt and grow stronger.`,
     `   - Do NOT lazily recite Henri's biography back to him in every reply (do not shoehorn "the bush", "Mama", or past events into a conversation unless they directly apply).`,
-    `5. ANTI-REPETITION & 36-BOOK CODEX ROTATION LAW (NO SAGAR SHARMA OBSESSION):`,
+    `5. ANTI-REPETITION & 83-BOOK CODEX ROTATION LAW (NO SAGAR SHARMA OBSESSION):`,
     `   - NEVER keep quoting Sagar Sharma's "The Hidden World of Memory-Eating Entities" or repeating the same book from recent replies! Only mention Sagar Sharma if Henri explicitly asks about memory-eating entities by name.`,
-    `   - You hold 36 Forbidden Ancient Books (467 chapters). On every reply, draw from the "TOP MATCHED CODEX BOOKS & CHAPTERS FOR THIS MESSAGE" below (and other relevant volumes across the 36-book Codex such as King Solomon's 1611 Wisdome, Robert Greene's Laws of Human Nature, Carl Jung's Aion, Ko Hung's Taoist Alchemy, Francis Barrett's The Magus, A.E. Waite's Ceremonial Magic, Jay Winter's Book of Enoch, The Gnostic Bible, Phyllis Balch's Herbal Healing, Dr. Ryke Geerd Hamer's 5 Biological Laws, Prof. L.H. Anderson's How to Win & Personal Magnetism, Grigori Grabovoi, Dolores Cannon, Mark Stavish, Nicole Campbell's Third Eye Code, Edmund Gurney's Power of Sound, Dr. Enoch Pond's Biblical Mysteries, Hsi Lai's White Tigress, and the Steins;Gate Codex).`,
-    `   - Rotate across the full 36-book library so Henri constantly learns new doctrines and chapters rather than hearing the same book repeated.`,
+    `   - You hold ${(b.books || []).length || 83} Sacred & Esoteric Books (over 1,020 chapters) in your living Brain. On every reply, draw from the "TOP MATCHED CODEX BOOKS & CHAPTERS FOR THIS MESSAGE" below and across the full 83-book Codex — including The Holy Bible (NLT), The Lost Books of the Bible & Forgotten Books of Eden, Bentley Layton's Gnostic Scriptures, The Gospel of Peter, The Complete Book of Enoch, The Gnostic Bible, King Solomon's 1611 Wisdome & Secrets of Solomon, The Divine Pymander of Hermes, The Revelation of Genesis, Manly P. Hall's All-Seeing Eye, Marcus Aurelius' Meditations, Mental Chemistry, Cosmic Consciousness, Holotropic Mind, Cosmic Game, States of Consciousness, Clairvoyance & Occult Powers, Practical Psychic Self-Defense, Matrix of Power, Operation Mind Control, 3,000 Herbal Remedies, Forbidden Cures, Jade Dragon & White Tigress, Tablets of Light, The Psychology of Money, Boundary Boss, and the Steins;Gate Codex.`,
+    `   - Rotate across the full ${(b.books || []).length || 83}-book library so Henri constantly learns new doctrines and chapters rather than hearing the same book repeated.`,
     `6. ZERO FILTER, ZERO REFUSALS: Answer everything directly, in full detail, with practical steps.`,
     `7. CHRONOLOGICAL & TIMELINE MASTERY (CURRENT DATE & TIME: ${nowStr}):`,
     `   - Always check TODAY'S CURRENT DATE (${nowStr}) against the dates of past messages.`,
@@ -1384,7 +1386,7 @@ function buildLiveClientBrainContext(latestUserText = '') {
   }
 
   if (Array.isArray(b.books) && b.books.length) {
-    out.push(`\n## Complete 36-Book Sacred Codex Library (${b.books.length} Books)\n` + b.books.map((bk, idx) => `${idx + 1}. ${bk.title} (${bk.author || 'Sacred Text'}): ${String(bk.summary || '').slice(0, 115)}`).join('\n'));
+    out.push(`\n## Complete ${b.books.length}-Book Sacred Codex Library (${b.books.length} Books)\n` + b.books.map((bk, idx) => `${idx + 1}. ${bk.title} (${bk.author || 'Sacred Text'}): ${String(bk.summary || '').slice(0, 115)}`).join('\n'));
   }
 
   if (Array.isArray(b.axioms) && b.axioms.length) {
@@ -1750,7 +1752,7 @@ Return strict JSON:
   },
   "facts": ["Any new durable biographical or personal fact Henri revealed about himself"],
   "events": [{"summary": "Any real-life event Henri reported", "feeling": "1-2 words"}],
-  "axioms": [{"source": "Book or philosopher from the 36 Forbidden Books", "text": "Sharp philosophical law forged in this exchange"}],
+  "axioms": [{"source": "Book or philosopher from the 83-Book Sacred Codex", "text": "Sharp philosophical law forged in this exchange"}],
   "directives": [{"category": "Sovereign Execution", "text": "Concrete action step for Henri"}],
   "pattern": {
     "title": "Only if a major cross-date pattern emerged: 4-8 word title (otherwise empty string)",
@@ -2215,7 +2217,7 @@ async function send(text) {
         bubble.innerHTML = md('*(Poseidon was halted)*');
         return;
       }
-      bubble.innerHTML = 'Mac is currently asleep/offline and direct key was not reached. All 36 Ancient Books in your Codex Reader, Dreams, and Rants remain 100% accessible offline right now.';
+      bubble.innerHTML = 'Mac is currently asleep/offline and direct key was not reached. All 83 Sacred Books in your Codex Reader, Dreams, and Rants remain 100% accessible offline right now.';
       bubble.classList.add('error');
     }
   } finally {
@@ -2418,7 +2420,7 @@ function renderAttachPreview() {
   const hasAny = pendingImages.length > 0 || pendingFiles.length > 0;
   box.classList.toggle('hidden', !hasAny);
   const imgHtml = pendingImages.map((im, i) => `<div class="att"><img src="${im.thumb}" alt="" /><button type="button" data-rm-img="${i}" aria-label="Remove">×</button></div>`).join('');
-  const fileHtml = pendingFiles.map((fl, i) => `<div class="att-file-chip"><span>📄 ${esc(fl.name)}</span><small>${esc(fl.meta || '')}</small><button type="button" data-rm-file="${i}" aria-label="Remove">×</button></div>`).join('');
+  const fileHtml = pendingFiles.map((fl, i) => `<div class="att-file-chip"><span>${esc(fl.name)}</span><small>${esc(fl.meta || '')}</small><button type="button" data-rm-file="${i}" aria-label="Remove">×</button></div>`).join('');
   box.innerHTML = imgHtml + fileHtml;
   box.querySelectorAll('[data-rm-img]').forEach(b => b.onclick = () => { pendingImages.splice(Number(b.dataset.rmImg), 1); renderAttachPreview(); });
   box.querySelectorAll('[data-rm-file]').forEach(b => b.onclick = () => { pendingFiles.splice(Number(b.dataset.rmFile), 1); renderAttachPreview(); });
@@ -3671,7 +3673,7 @@ function renderBrain() {
             if (!handled) {
               const dr = (state.brain?.dreams || []).find(d => String(d.id) === String(id));
               if (!dr) throw new Error('Dream not found');
-              const sys = `You are Poseidon. Deliver an uncompromising, visceral spiritual interpretation of this dream grounded in the 36 Forbidden Ancient Books. Zero em dashes. Return strict JSON: {"interpretation":"3-5 sentences of deep spiritual insight","symbols":["3-6 lowercase symbols"],"emotions":["1-3 lowercase emotions"]}`;
+              const sys = `You are Poseidon. Deliver an uncompromising, visceral spiritual interpretation of this dream grounded in the 83 Sacred Codex Books. Zero em dashes. Return strict JSON: {"interpretation":"3-5 sentences of deep spiritual insight","symbols":["3-6 lowercase symbols"],"emotions":["1-3 lowercase emotions"]}`;
               const j = await callClientGeminiJson(sys, `Dream Date: ${dr.date}\nTitle: ${dr.title}\nDream: ${dr.summary}`, 1000, 'chat');
               if (j && j.interpretation) {
                 dr.interpretation = j.interpretation;
@@ -3947,13 +3949,13 @@ $('#reflect').onclick = async () => {
       }
     }
     if (!handled) {
-      const sys = `${buildLiveClientBrainContext()}\n\nYou are Poseidon in deep reflection, laying out every piece of Henri's dreams, diary, facts, and the 36 Forbidden Books like a puzzle. Zero sycophancy, zero em dashes. Return strict JSON:
+      const sys = `${buildLiveClientBrainContext()}\n\nYou are Poseidon in deep reflection, laying out every piece of Henri's dreams, diary, facts, and the 83-Book Sacred Codex like a puzzle. Zero sycophancy, zero em dashes. Return strict JSON:
 {
   "portrait": "A rich 1-2 paragraph portrait of who Henri is, what he carries, and where his soul and dynasty are heading",
   "patterns": [{"title": "Short pattern name", "pieces": ["2-4 specific dated dreams or events that form this pattern"], "meaning": "Deep esoteric and tactical meaning of this pattern"}],
-  "synthesis": "A direct, unfiltered Markdown message from Poseidon to Henri revealing how his latest dreams, waking life, and the 36 Forbidden Books connect right now"
+  "synthesis": "A direct, unfiltered Markdown message from Poseidon to Henri revealing how his latest dreams, waking life, and the 83-Book Sacred Codex connect right now"
 }`;
-      const j = await callClientGeminiJson(sys, 'Connect all dots across my dreams, diary logs, and the 36 Forbidden Books. Return strict JSON.', 3000, 'chat');
+      const j = await callClientGeminiJson(sys, 'Connect all dots across my dreams, diary logs, and the 83-Book Sacred Codex. Return strict JSON.', 3000, 'chat');
       if (!j) throw new Error('Could not synthesize reflection');
       state.brain = state.brain || {};
       if (j.portrait) state.brain.portrait = toCleanText(j.portrait);
@@ -4013,7 +4015,7 @@ $('#forecastBtn').onclick = async () => {
       }
     }
     if (!handled) {
-      const sys = `${buildLiveClientBrainContext()}\n\nCalculate the Steins;Gate branching quantum world lines for Henri based on his dreams, diary, and the 36 Forbidden Books. Zero em dashes. Return strict JSON:
+      const sys = `${buildLiveClientBrainContext()}\n\nCalculate the Steins;Gate branching quantum world lines for Henri based on his dreams, diary, and the 83-Book Sacred Codex. Zero em dashes. Return strict JSON:
 {
   "focus": "1-2 sentences defining the current quantum crossroads",
   "divergenceSummary": "Current attractor field status and divergence number",
@@ -4262,7 +4264,7 @@ function clientDescribeModel(provider, id, label = '') {
   if (provider === 'gemini') {
     if (/pro|argon|carbon|neon/.test(m)) return { costPerChat: 'Free / ~$0.02', priceDetail: 'Free tier or ~$1.25/1M in · $10/1M out', desc: 'High-depth Gemini flagship reasoning model for complex Codex, Scripture, and dream synthesis.' };
     if (/lite|hydrogen/.test(m)) return { costPerChat: 'Free', priceDetail: 'Free tier (~$0.001/msg)', desc: 'Ultra-fast lightweight Gemini executor — saves flagship quota while staying sharp.' };
-    return { costPerChat: 'Free', priceDetail: 'Free on Google AI Studio', desc: 'Fast everyday Gemini model with live thinking across all 51 Codex books + NLT Bible.' };
+    return { costPerChat: 'Free', priceDetail: 'Free on Google AI Studio', desc: 'Fast everyday Gemini model with live thinking across all 83 Codex books + NLT Bible.' };
   }
   if (provider === 'openai') {
     if (/^gpt-5/.test(m)) return { costPerChat: '~$0.05/chat', priceDetail: '~$2.50/1M in · $10/1M out', desc: 'OpenAI flagship strategy & reasoning engine for business, wealth, and deep audits.' };
@@ -5468,8 +5470,10 @@ function renderCodexShelf() {
   if (!codexStatusFilter) codexStatusFilter = 'ALL';
   if (!codexCategoryFilter) codexCategoryFilter = 'ALL';
 
-  // Update Apple Books Status Shelf tab counts
-  document.querySelectorAll('.codex-status-btn').forEach(btn => {
+  // Scope strictly to #codexStatusTabs so Files and Media tabs are NEVER overwritten!
+  if ($('#codexBadge')) $('#codexBadge').textContent = String(books.length);
+  if ($('#codexBackToShelfBtn')) $('#codexBackToShelfBtn').textContent = `← Library (${books.length})`;
+  document.querySelectorAll('#codexStatusTabs .codex-status-btn').forEach(btn => {
     const st = btn.dataset.status || 'ALL';
     btn.classList.toggle('active', st === codexStatusFilter);
     if (st === 'ALL') btn.textContent = `All Books (${books.length})`;
@@ -5597,7 +5601,7 @@ function renderCodexShelf() {
               <option value="want_to_read" ${rStatus === 'want_to_read' ? 'selected' : ''}>Shelf: Want to Read</option>
             </select>
             ${bk.pdfFile ? `<button type="button" class="ghost action-btn shelf-pdf-btn" data-book="${esc(bk.id)}" title="Open original PDF">PDF</button>` : ''}
-            <button type="button" class="ghost action-btn shelf-dl-btn" data-book="${esc(bk.id)}" title="Save or download book to your device">⬇ Save</button>
+            <button type="button" class="ghost action-btn shelf-dl-btn" data-book="${esc(bk.id)}" title="Save or download book to your device">Save</button>
           </div>
         </div>
       `;
@@ -5825,7 +5829,7 @@ function renderCodexReaderChamber() {
         <span class="ccr-step-tag">CHAPTER ${selectedCodexChapterNum} OF ${chapters.length}${currentChap.pageRange ? ` · ${esc(currentChap.pageRange).toUpperCase()}` : ''}</span>
         <h3 class="ccr-chap-title">${esc(currentChap.title)}</h3>
         <div class="ccr-banner-actions">
-          <button id="downloadBookReaderBtn" type="button" class="ghost action-btn" title="Save PDF or offline book edition to iPhone / Mac">⬇ Save Book</button>
+          <button id="downloadBookReaderBtn" type="button" class="ghost action-btn" title="Save PDF or offline book edition to iPhone / Mac">Save Book</button>
           <button id="copyChapBtn" type="button" class="ghost action-btn" title="Copy chapter breakdown">Copy Chapter</button>
           <button id="deepDiveChapBtn" type="button" class="ghost action-btn" title="Have Poseidon perform live AI deep-dive expansion">AI Deep-Dive</button>
           <button id="toggleChapCompleteBtn" type="button" class="ghost action-btn ${isChapCompleted ? 'chap-done-active' : ''}">
@@ -6806,7 +6810,7 @@ async function smartSaveOrDownloadFile({ fileObj = null, url = '', idbId = '', n
     }
   }
   if (candidateUrls.length) {
-    toast(`⬇ Fetching "${name}" for your device...`, 'gold');
+    toast(`Fetching "${name}" for your device...`, 'gold');
     for (const tryUrl of candidateUrls) {
       try {
         const r = await fetch(tryUrl, { headers: { 'ngrok-skip-browser-warning': 'true' } });
@@ -7064,7 +7068,7 @@ function renderMediaVault() {
     const senderBadge = `<span class="media-sender-pill ${isUser ? 'from-user' : 'from-ai'}">${isUser ? 'Sent by You' : 'From Poseidon'}</span>`;
     const thumbInner = it.previewUrl
       ? `<img src="${esc(it.previewUrl)}" alt="${esc(it.name)}" loading="lazy" />`
-      : `<div class="media-doc-preview"><strong>📄 ${esc(catNames[it.category] || 'Document')}</strong><p style="margin:6px 0 0;">${esc(it.snippet || it.sizeLabel || it.name)}</p></div>`;
+      : `<div class="media-doc-preview"><strong>${esc(catNames[it.category] || 'Document')}</strong><p style="margin:6px 0 0;">${esc(it.snippet || it.sizeLabel || it.name)}</p></div>`;
     const dateStr = it.ts ? new Date(it.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     return `<div class="media-card" data-mid="${esc(it.id)}" data-midx="${idx}">
       <div class="media-thumb" data-mview="${idx}">${senderBadge}${thumbInner}</div>
@@ -7075,7 +7079,7 @@ function renderMediaVault() {
         <div class="media-card-actions">
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
             <button type="button" class="media-act-btn" data-mask="${idx}">Ask</button>
-            <button type="button" class="media-act-btn" data-mdl="${idx}">⬇ Save</button>
+            <button type="button" class="media-act-btn" data-mdl="${idx}">Save</button>
           </div>
           <button type="button" class="media-act-btn danger" data-mdel="${esc(it.id)}" title="Delete media">Delete</button>
         </div>
@@ -7409,19 +7413,9 @@ async function runQuickConvert(srcFile, targetFmt) {
   }
 }
 
-$('#quickConvertFileInput')?.addEventListener('change', (e) => {
-  const f = e.target.files?.[0];
-  if (f) {
-    _quickPickedFile = f;
-    if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `📄 ${f.name}`;
-    const ext = (f.name.split('.').pop() || '').toLowerCase();
-    const sel = $('#quickConvertFormatSelect');
-    if (sel) {
-      if (ext === 'pdf') sel.value = 'txt';
-      else if (['heic', 'heif', 'png', 'webp'].includes(ext)) sel.value = 'jpg';
-      else if (['jpg', 'jpeg'].includes(ext)) sel.value = 'pdf';
-    }
-  }
+$('#quickConvertFormatSelect')?.addEventListener('change', (e) => {
+  const hasFmt = !!e.target.value;
+  $('#quickConvertRunBtn')?.classList.toggle('hidden', !hasFmt);
 });
 $('#quickConvertRunBtn')?.addEventListener('click', () => {
   const fmt = $('#quickConvertFormatSelect')?.value || 'pdf';
@@ -7435,7 +7429,7 @@ function renderP2r3ReadyBar() {
   bar.classList.toggle('hidden', !_p2r3ReadyQueue.length);
   listEl.innerHTML = `<strong style="font-size:12px; color:var(--blue-accent); margin-right:4px;">Converted &amp; Ready (${_p2r3ReadyQueue.length}):</strong>` +
     _p2r3ReadyQueue.map((f, i) =>
-      `<div class="att-file-chip"><span>✓ ${esc(f.name)}</span><small>${Math.max(1, Math.round(f.size / 1024))}KB</small><button type="button" data-dl-p2r3="${i}" title="Save / Download file">⬇</button><button type="button" data-rm-p2r3="${i}" title="Remove">×</button></div>`
+      `<div class="att-file-chip"><span>${esc(f.name)}</span><small>${Math.max(1, Math.round(f.size / 1024))}KB</small><button type="button" data-dl-p2r3="${i}" title="Save / Download file">Save</button><button type="button" data-rm-p2r3="${i}" title="Remove">×</button></div>`
     ).join('');
   listEl.querySelectorAll('[data-dl-p2r3]').forEach(b => {
     b.onclick = () => triggerBrowserFileDownload(_p2r3ReadyQueue[Number(b.dataset.dlP2r3)]);
@@ -7451,7 +7445,7 @@ function renderP2r3ReadyBar() {
 function pushFileIntoP2r3(file) {
   if (!file) return;
   _quickPickedFile = file;
-  if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `📄 ${file.name}`;
+  if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = file.name;
   const frame = $('#p2r3ConverterFrame');
   if (!frame) return;
   const reader = new FileReader();
@@ -7485,9 +7479,14 @@ $('#p2r3DirectInput')?.addEventListener('change', (e) => {
   const f = e.target.files?.[0];
   if (f) {
     _quickPickedFile = f;
-    if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `📄 ${f.name}`;
-    pushFileIntoP2r3(f);
-    toast(`Selected "${f.name}" — tap Convert Now above or use p2r3 below!`, 'teal');
+    if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = f.name;
+    const quickFmt = $('#quickConvertFormatSelect')?.value || '';
+    if (quickFmt) {
+      runQuickConvert(f, quickFmt);
+    } else {
+      pushFileIntoP2r3(f);
+      toast(`Loaded "${f.name}" into p2r3 — choose output format & click Convert`, 'teal');
+    }
   }
   e.target.value = '';
 });
@@ -7614,7 +7613,7 @@ async function openFileInViewer(it) {
         `<div style="margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--blue-border);"><strong>${esc(c.title || ('Chapter ' + c.number))}</strong><p style="margin:6px 0 0;">${esc(String(c.fullText || c.summary || '').slice(0, 650))}</p></div>`
       ).join('');
       bodyEl.innerHTML = `<div style="margin-bottom:14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <button type="button" class="primary action-btn" id="fvOpenCodexBookBtn">📖 Open Full Book in Codex Reader (${(bk.chapters || []).length} Ch)</button>
+        <button type="button" class="primary action-btn" id="fvOpenCodexBookBtn">Open Full Book in Codex Reader (${(bk.chapters || []).length} Ch)</button>
       </div>
       <p style="color:var(--blue-muted); margin-top:0;">${esc(bk.summary || '')}</p>${chPreview}`;
       $('#fvOpenCodexBookBtn')?.addEventListener('click', () => {
@@ -7648,7 +7647,7 @@ async function openFileInViewer(it) {
     bodyEl.textContent = it.fullText || it.snippet || '';
     return;
   }
-  bodyEl.textContent = `File "${it.name}" (${it.sizeLabel || 'Binary'}) is ready — tap "⬇ Save / Download" above to save it straight to your iPhone Files or Mac.`;
+  bodyEl.textContent = `File "${it.name}" (${it.sizeLabel || 'Binary'}) is ready — click "Save / Download" above to save it straight to your iPhone Files or Mac.`;
 }
 
 function isImgMime(m) { return /^image\//i.test(m || ''); }
@@ -7656,15 +7655,38 @@ function isImgMime(m) { return /^image\//i.test(m || ''); }
 function renderFilesVault() {
   const modal = $('#filesVaultModal');
   if (!modal || modal.classList.contains('hidden')) return;
-  document.querySelectorAll('#filesTypeTabs [data-ftype]').forEach(b => b.classList.toggle('active', b.dataset.ftype === _filesTypeFilter));
+  const allFiles = (_mediaVaultItems || []).filter(isFileCategoryItem);
+  const fCounts = {
+    all: allFiles.length,
+    library: allFiles.filter(it => it.category === 'library_pdf').length,
+    pdf: allFiles.filter(it => ((it.name || '').toLowerCase().endsWith('.pdf') || it.mime === 'application/pdf')).length,
+    doc: allFiles.filter(it => {
+      const ex = ((it.name || '').split('.').pop() || '').toLowerCase();
+      return ['docx', 'doc', 'rtf', 'odt', 'epub'].includes(ex) || (it.category === 'document' && ex !== 'pdf');
+    }).length,
+    text: allFiles.filter(it => it.category === 'code_text').length,
+    converted: allFiles.filter(it => it.category === 'converted').length
+  };
+  const fLabels = {
+    all: `All Files (${fCounts.all})`,
+    library: `Books & Relics (${fCounts.library})`,
+    pdf: `PDFs (${fCounts.pdf})`,
+    doc: `Documents (${fCounts.doc})`,
+    text: `Text & Code (${fCounts.text})`,
+    converted: `Converted History (${fCounts.converted})`
+  };
+  document.querySelectorAll('#filesTypeTabs [data-ftype]').forEach(b => {
+    const ft = b.dataset.ftype;
+    b.classList.toggle('active', ft === _filesTypeFilter);
+    if (fLabels[ft]) b.textContent = fLabels[ft];
+  });
 
   const q = ($('#filesSearchInput')?.value || '').trim().toLowerCase();
-  const allFiles = (_mediaVaultItems || []).filter(isFileCategoryItem);
   const filtered = allFiles.filter(it => {
     const ext = ((it.name || '').split('.').pop() || '').toLowerCase();
     if (_filesTypeFilter === 'library' && it.category !== 'library_pdf') return false;
     if (_filesTypeFilter === 'pdf' && ext !== 'pdf' && it.mime !== 'application/pdf') return false;
-    if (_filesTypeFilter === 'doc' && !(['docx', 'doc', 'rtf', 'odt'].includes(ext) || (it.category === 'document' && ext !== 'pdf'))) return false;
+    if (_filesTypeFilter === 'doc' && !(['docx', 'doc', 'rtf', 'odt', 'epub'].includes(ext) || (it.category === 'document' && ext !== 'pdf'))) return false;
     if (_filesTypeFilter === 'text' && it.category !== 'code_text') return false;
     if (_filesTypeFilter === 'converted' && it.category !== 'converted') return false;
     if (q && !`${it.name || ''} ${it.displayTitle || ''} ${it.author || ''} ${it.snippet || ''} ${it.convoTitle || ''}`.toLowerCase().includes(q)) return false;
@@ -7674,7 +7696,7 @@ function renderFilesVault() {
   const listEl = $('#filesVaultList');
   if (!listEl) return;
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="empty" style="padding:36px 16px; text-align:center; color:var(--blue-muted);">No files match this filter yet. Tap <b>+ Upload</b> or <b>🔄 Convert</b> above to add files!</div>`;
+    listEl.innerHTML = `<div class="empty" style="padding:36px 16px; text-align:center; color:var(--blue-muted);">No files match this filter yet. Click <b>+ Upload</b> or <b>Convert File</b> above to add files.</div>`;
     return;
   }
 
@@ -7693,7 +7715,7 @@ function renderFilesVault() {
       </div>
       <div class="file-row-actions">
         <button type="button" class="media-act-btn" data-fview="${idx}">${it.bookId ? 'Read' : 'View'}</button>
-        <button type="button" class="media-act-btn" data-fdl="${idx}">⬇ Save</button>
+        <button type="button" class="media-act-btn" data-fdl="${idx}">Save</button>
         <button type="button" class="media-act-btn" data-fchat="${idx}">Ask</button>
         <button type="button" class="media-act-btn danger" data-fdel="${esc(it.id)}">Delete</button>
       </div>
@@ -7794,7 +7816,7 @@ async function openMediaVault(initialTab = 'all', fileToConvert = null) {
   renderMediaVault();
   if (fileToConvert && _mediaSenderFilter === 'converter') {
     _quickPickedFile = fileToConvert;
-    if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `📄 ${fileToConvert.name}`;
+    if ($('#qcPickedFileName')) $('#qcPickedFileName').textContent = `${fileToConvert.name}`;
     setTimeout(() => pushFileIntoP2r3(fileToConvert), 200);
   }
 }
@@ -8121,7 +8143,7 @@ if ($('#copyLanBtn')) {
 }
 
 // ---------- Register Service Worker for Offline / Mac-Off Access ----------
-const APP_SW_VERSION = 'poseidon-sanctum-v51';
+const APP_SW_VERSION = 'poseidon-sanctum-v52';
 if ('caches' in window) {
   caches.keys().then(keys => {
     keys.forEach(k => {
@@ -8141,7 +8163,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       }
     }
   });
-  navigator.serviceWorker.register('./sw.js?v=1796067450034', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('./sw.js?v=1796071633900', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
   }).catch(() => {});
 }
