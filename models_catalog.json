@@ -350,7 +350,7 @@
     "gemini": true,
     "openai": true
   },
-  "updatedAt": "2026-11-30T16:12:06.646Z",
+  "updatedAt": "2026-11-30T19:04:27.621Z",
   "activeProvider": "gemini",
   "activeModel": "gemini-4-hydrogen",
   "keyStatus": {

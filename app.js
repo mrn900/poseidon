@@ -7972,7 +7972,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       }
     }
   });
-  navigator.serviceWorker.register('./sw.js?v=1796055125361', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('./sw.js?v=1796065466379', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
   }).catch(() => {});
 }
