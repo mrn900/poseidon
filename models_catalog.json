@@ -1,0 +1,362 @@
+{
+  "gemini": [
+    {
+      "costPerChat": "Free tier / ~$0.02",
+      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
+      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
+      "id": "gemini-4-neon",
+      "label": "Gemini 4 Neon",
+      "tag": "Live"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free tier (~$0.001/msg if billed)",
+      "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
+      "id": "gemini-4-hydrogen",
+      "label": "Gemini 4 Hydrogen",
+      "tag": "Live"
+    },
+    {
+      "costPerChat": "Free tier / ~$0.02",
+      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
+      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
+      "id": "gemini-4-carbon",
+      "label": "Gemini 4 Carbon",
+      "tag": "Live"
+    },
+    {
+      "costPerChat": "Free tier / ~$0.02",
+      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
+      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
+      "id": "gemini-4-argon",
+      "label": "Gemini 4 Argon",
+      "tag": "Live"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-3.8-flash",
+      "label": "Gemini 3.8 Flash",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-3.7-flash",
+      "label": "Gemini 3.7 Flash",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-3.6-flash",
+      "label": "Gemini 3.6 Flash",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-3.5-transcribe",
+      "label": "Gemini 3.5 Transcribe",
+      "tag": "Live"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-omni-1.2-flash",
+      "label": "Gemini Omni 1.2 Flash",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-omni-1.1-flash",
+      "label": "Gemini Omni 1.1 Flash",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-omni-flash-preview",
+      "label": "Gemini Omni Flash Preview",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free tier (~$0.001/msg if billed)",
+      "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
+      "id": "gemini-3.5-flash-lite",
+      "label": "Gemini 3.5 Flash Lite",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-3.5-flash",
+      "label": "Gemini 3.5 Flash",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
+      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.",
+      "id": "gemini-nano-banana-2.1",
+      "label": "Nano Banana 2.1",
+      "tag": "Live"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free tier (~$0.001/msg if billed)",
+      "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
+      "id": "gemini-3.1-flash-lite",
+      "label": "Gemini 3.1 Flash Lite",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free tier (~$0.001/msg if billed)",
+      "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
+      "id": "gemini-3.1-flash-lite-preview",
+      "label": "Gemini 3.1 Flash Lite Preview",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "Free tier / ~$0.02",
+      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
+      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
+      "id": "gemini-3.1-pro-preview-customtools",
+      "label": "Gemini 3.1 Pro Preview Custom Tools",
+      "tag": "Pro"
+    },
+    {
+      "costPerChat": "Free tier / ~$0.02",
+      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
+      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
+      "id": "gemini-3.1-pro-preview",
+      "label": "Gemini 3.1 Pro Preview",
+      "tag": "Pro"
+    }
+  ],
+  "openai": [
+    {
+      "costPerChat": "~$0.035/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "Balanced flagship ChatGPT model (GPT-4o / 4.1). Strong all-rounder for clear advice, image reading, and execution plans.",
+      "id": "gpt-4o",
+      "label": "GPT-4o",
+      "tag": "Balanced"
+    },
+    {
+      "costPerChat": "~$0.035/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "Balanced flagship ChatGPT model (GPT-4o / 4.1). Strong all-rounder for clear advice, image reading, and execution plans.",
+      "id": "gpt-4.1",
+      "label": "GPT-4.1",
+      "tag": "Sharp"
+    },
+    {
+      "costPerChat": "~$0.015/chat",
+      "priceDetail": "~$1.10 / 1M in · $4.40 / 1M out",
+      "desc": "Compact OpenAI reasoning model. Thinks step-by-step through logic, trading rules, and tactical decisions at low cost.",
+      "id": "o4-mini",
+      "label": "o4-mini",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.12/chat",
+      "priceDetail": "~$10 / 1M in · $40 / 1M out",
+      "desc": "Heavy-duty multi-step OpenAI reasoner for your hardest strategic crossroads.",
+      "id": "o3-2025-04-16",
+      "label": "o3-2025-04-16",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.12/chat",
+      "priceDetail": "~$10 / 1M in · $40 / 1M out",
+      "desc": "Heavy-duty multi-step OpenAI reasoner for your hardest strategic crossroads.",
+      "id": "o3",
+      "label": "o3",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.6-terra",
+      "label": "gpt-5.6-terra",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.6-sol",
+      "label": "gpt-5.6-sol",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.6-luna",
+      "label": "gpt-5.6-luna",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.5-2026-04-23",
+      "label": "gpt-5.5-2026-04-23",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.5",
+      "label": "gpt-5.5",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.4-nano-2026-03-17",
+      "label": "gpt-5.4-nano-2026-03-17",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.4-nano",
+      "label": "gpt-5.4-nano",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.4-mini-2026-03-17",
+      "label": "gpt-5.4-mini-2026-03-17",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.4-mini",
+      "label": "gpt-5.4-mini",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.4-2026-03-05",
+      "label": "gpt-5.4-2026-03-05",
+      "tag": "Reasoning"
+    }
+  ],
+  "anthropic": [
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$3 / 1M in · $15 / 1M out",
+      "desc": "Best Rabbi storytelling & Extended Thinking balance. Nuanced, unvarnished spiritual & psychological insight.",
+      "id": "claude-sonnet-4-5",
+      "label": "Claude Sonnet 4.5",
+      "tag": "Best Rabbi · Thinking"
+    },
+    {
+      "costPerChat": "~$0.18/chat",
+      "priceDetail": "~$15 / 1M in · $75 / 1M out",
+      "desc": "Anthropic’s deepest literary & philosophical mind with Extended Thinking. Unmatched depth for major life & Scripture readings.",
+      "id": "claude-opus-4-6",
+      "label": "Claude Opus 4.6",
+      "tag": "Deepest · Thinking"
+    },
+    {
+      "costPerChat": "~$0.01/chat",
+      "priceDetail": "~$0.80 / 1M in · $4 / 1M out",
+      "desc": "Fast, crisp Claude model — warm Rabbi voice at a fraction of Sonnet’s cost.",
+      "id": "claude-haiku-4-5",
+      "label": "Claude Haiku 4.5",
+      "tag": "Fast"
+    }
+  ],
+  "kimi": [
+    {
+      "costPerChat": "~$0.008/chat",
+      "priceDetail": "~$0.60 / 1M in · $2.50 / 1M out",
+      "desc": "Moonshot Kimi K2 long-chain reasoning model. Streams its full internal thought process clearly at ~1/6th the cost of Claude/GPT.",
+      "id": "kimi-k2-thinking",
+      "label": "Kimi K2 Thinking",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.006/chat",
+      "priceDetail": "~$0.60 / 1M in · $2.00 / 1M out",
+      "desc": "Fast long-context Kimi model capable of holding huge transcripts and book chapters.",
+      "id": "kimi-k2-0905-preview",
+      "label": "Kimi K2 Preview",
+      "tag": "Fast"
+    },
+    {
+      "costPerChat": "~$0.006/chat",
+      "priceDetail": "~$0.60 / 1M in · $2.00 / 1M out",
+      "desc": "Fast long-context Kimi model capable of holding huge transcripts and book chapters.",
+      "id": "moonshot-v1-128k",
+      "label": "Moonshot 128K",
+      "tag": "Long Context"
+    }
+  ],
+  "ollama": [
+    {
+      "costPerChat": "Free · Local",
+      "priceDetail": "$0.00 (runs offline on your Mac)",
+      "desc": "Runs 100% privately on your Mac via Ollama with zero internet or API charges. Great for private diary confessions.",
+      "id": "gdisney/mistral-uncensored:latest",
+      "label": "gdisney/mistral-uncensored:latest",
+      "tag": "Local · Free"
+    },
+    {
+      "costPerChat": "Free · Local",
+      "priceDetail": "$0.00 (runs offline on your Mac)",
+      "desc": "Runs 100% privately on your Mac via Ollama with zero internet or API charges. Great for private diary confessions.",
+      "id": "qwen3-coder:480b-cloud",
+      "label": "qwen3-coder:480b-cloud",
+      "tag": "Local · Free"
+    },
+    {
+      "costPerChat": "Free · Local",
+      "priceDetail": "$0.00 (runs offline on your Mac)",
+      "desc": "Runs 100% privately on your Mac via Ollama with zero internet or API charges. Great for private diary confessions.",
+      "id": "gpt-oss:20b",
+      "label": "gpt-oss:20b",
+      "tag": "Local · Free"
+    }
+  ],
+  "liveFetched": {
+    "ollama": true,
+    "gemini": true,
+    "openai": true
+  },
+  "updatedAt": "2026-11-30T12:28:59.881Z",
+  "activeProvider": "gemini",
+  "activeModel": "gemini-4-hydrogen",
+  "keyStatus": {
+    "gemini": true,
+    "openai": false,
+    "anthropic": false,
+    "kimi": false
+  }
+}

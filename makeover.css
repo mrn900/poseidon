@@ -450,15 +450,21 @@ button, input, textarea, select {
   box-shadow: 0 10px 34px rgba(37, 99, 235, 0.12), 0 0 0 3px rgba(37, 99, 235, 0.09) !important;
 }
 
-#input {
+#input,
+.dock-box textarea {
+  flex: 0 0 auto !important;
+  display: block !important;
   width: 100% !important;
   font-size: 15.5px !important;
-  line-height: 1.55 !important;
+  line-height: 1.5 !important;
   color: var(--blue-ink) !important;
   background: transparent !important;
   padding: 2px 4px !important;
-  min-height: 28px !important;
-  max-height: 180px !important;
+  min-height: 26px !important;
+  max-height: 176px !important;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 #input::placeholder {
   color: var(--blue-dim) !important;
@@ -2074,6 +2080,128 @@ em, i,
 }
 .load-older-btn:hover {
   background: var(--blue-soft);
+}
+
+/* ==================== v46: EXPANDING COMPOSER, iOS KEYBOARD LOCK, INLINE MODEL (i) & FILE CHIPS ==================== */
+.app {
+  height: var(--vvh, 100dvh) !important;
+  max-height: var(--vvh, 100dvh) !important;
+  overflow: hidden !important;
+}
+
+/* Inline expandable (i) info box inside Model Switcher (works 100% on iPhone touch & Mac!) */
+.mp-item-wrap {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  transition: background 0.15s ease;
+}
+.mp-inline-info {
+  margin: 0 8px 6px;
+  padding: 9px 12px;
+  background: var(--cream-soft);
+  border: 1px solid var(--blue-border-strong);
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--blue-ink-2);
+}
+.mp-inline-info.hidden {
+  display: none !important;
+}
+.mp-inline-info strong {
+  display: block;
+  color: var(--blue-ink);
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.mp-inline-rate {
+  display: block;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--blue-border);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--blue-accent);
+}
+.mp-info-btn.open {
+  background: var(--blue-accent);
+  color: #FFFFFF;
+}
+
+/* Clean ChatGPT-Style + Attachment Menu */
+#composerActionSheet.sheet {
+  width: 238px !important;
+  padding: 6px !important;
+  border-radius: 18px !important;
+  background: var(--cream-card) !important;
+  border: 1px solid var(--blue-border-strong) !important;
+  box-shadow: 0 18px 44px rgba(18, 41, 77, 0.18) !important;
+}
+#composerActionSheet .sheet-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--blue-ink) !important;
+}
+#composerActionSheet .sheet-item .ico {
+  width: 18px !important;
+  height: 18px !important;
+  color: var(--blue-accent) !important;
+}
+
+/* File & Image Attachment Chips */
+#attachPreview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 4px 6px !important;
+}
+.att-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--cream-card);
+  border: 1px solid var(--blue-border-strong);
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--blue-ink);
+  max-width: 240px;
+  box-shadow: 0 2px 8px rgba(18, 41, 77, 0.06);
+}
+.att-file-chip span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.att-file-chip small {
+  color: var(--blue-muted);
+  font-weight: 500;
+  flex: none;
+}
+.att-file-chip button {
+  background: var(--cream-soft);
+  border: 0;
+  color: var(--blue-muted);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  font-size: 13px;
+  cursor: pointer;
+  flex: none;
+}
+.att-file-chip button:hover {
+  background: #FEE2E2;
+  color: #B91C1C;
 }
 
 /* ==================== COMPLETE MOBILE / iPHONE MAKEOVER (v44) ==================== */

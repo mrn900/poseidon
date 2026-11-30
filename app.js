@@ -1800,15 +1800,24 @@ function syncNewMessagesEverywhere(uMsg, aMsg) {
 }
 
 let pendingImages = [];
+let pendingFiles = [];
 
 async function send(text) {
   text = (text || '').trim();
   const images = pendingImages.slice();
-  if (!text && !images.length) return;
-  if (!text) text = 'Look at this image. Tell me exactly what you see, what it means, and what I should do.';
+  const files = pendingFiles.slice();
+  if (!text && !images.length && !files.length) return;
+  if (!text && files.length) text = `Read and analyze the attached file${files.length > 1 ? 's' : ''} (${files.map(f => f.name).join(', ')}) thoroughly.`;
+  if (!text && images.length) text = 'Look at this image. Tell me exactly what you see, what it means, and what I should do.';
+  if (files.length) {
+    const textBlocks = files.filter(f => f.text).map(f => `\n\n=== ATTACHED FILE: ${f.name} ===\n${f.text}\n=== END FILE ===`).join('');
+    if (textBlocks) text = `${text}${textBlocks}`;
+    files.filter(f => f.inlinePdf).forEach(f => images.push(f.inlinePdf));
+  }
   input.value = '';
   autosize();
   pendingImages = [];
+  pendingFiles = [];
   renderAttachPreview();
 
   if (text.startsWith('/sync')) {
@@ -2093,12 +2102,34 @@ async function send(text) {
 }
 
 function autosize() {
+  if (!input) return;
+  const maxH = window.innerWidth <= 900 ? 156 : 186;
   input.style.height = 'auto';
-  input.style.height = Math.min(input.scrollHeight, 180) + 'px';
+  const scH = input.scrollHeight;
+  const nextH = Math.min(Math.max(scH, 26), maxH);
+  input.style.height = nextH + 'px';
+  input.style.overflowY = scH > maxH ? 'auto' : 'hidden';
 }
 input.addEventListener('input', autosize);
+input.addEventListener('focus', () => {
+  autosize();
+  setTimeout(() => { window.scrollTo(0, 0); }, 60);
+});
+
+// Keep iPhone visualViewport locked cleanly so keyboard never pushes top bar into iOS clock!
+if (window.visualViewport) {
+  const syncVvh = () => {
+    document.documentElement.style.setProperty('--vvh', `${Math.round(window.visualViewport.height)}px`);
+    if (window.visualViewport.offsetTop > 0) window.scrollTo(0, 0);
+  };
+  window.visualViewport.addEventListener('resize', syncVvh);
+  window.visualViewport.addEventListener('scroll', syncVvh);
+  syncVvh();
+}
+
 input.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  const isMobileTouch = window.innerWidth <= 900 || (navigator.maxTouchPoints > 0 && /iPhone|iPad|Android/i.test(navigator.userAgent));
+  if (e.key === 'Enter' && !e.shiftKey && !isMobileTouch) {
     e.preventDefault();
     if (isGeneratingChat) {
       stopCurrentPrompt();
@@ -2169,19 +2200,72 @@ async function addImageFiles(files) {
   input.focus();
 }
 
+async function addDocFiles(fileList) {
+  const arr = Array.from(fileList || []).slice(0, 5 - pendingFiles.length);
+  for (const f of arr) {
+    if (f.type && f.type.startsWith('image/')) {
+      await addImageFiles([f]);
+      continue;
+    }
+    const sizeKb = Math.max(1, Math.round(f.size / 1024));
+    const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    if (isPdf) {
+      try {
+        const b64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || '').split(',')[1] || '');
+          r.onerror = rej;
+          r.readAsDataURL(f);
+        });
+        if (!window.location.origin.includes('github.io')) {
+          const resp = await fetch('/api/parse-file', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: f.name, mime: 'application/pdf', data: b64 })
+          });
+          if (resp.ok) {
+            const d = await resp.json();
+            pendingFiles.push({ name: f.name, meta: `${d.pages || 1}p`, text: d.text || '' });
+            continue;
+          }
+        }
+        // Direct Gemini inline PDF fallback (works natively on GitHub Pages / mobile!)
+        pendingFiles.push({ name: f.name, meta: `${sizeKb}KB PDF`, text: '', inlinePdf: { mime: 'application/pdf', data: b64 } });
+      } catch {
+        toast(`Could not read ${f.name}`, 'gold');
+      }
+    } else {
+      try {
+        const txt = await f.text();
+        pendingFiles.push({ name: f.name, meta: `${sizeKb}KB`, text: txt.slice(0, 60000) });
+      } catch {
+        toast(`Could not read ${f.name}`, 'gold');
+      }
+    }
+  }
+  renderAttachPreview();
+  input.focus();
+}
+
 function renderAttachPreview() {
   const box = $('#attachPreview');
   if (!box) return;
-  box.classList.toggle('hidden', !pendingImages.length);
-  box.innerHTML = pendingImages.map((im, i) => `<div class="att"><img src="${im.thumb}" alt="" /><button type="button" data-rm="${i}" aria-label="Remove">×</button></div>`).join('');
-  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { pendingImages.splice(Number(b.dataset.rm), 1); renderAttachPreview(); });
+  const hasAny = pendingImages.length > 0 || pendingFiles.length > 0;
+  box.classList.toggle('hidden', !hasAny);
+  const imgHtml = pendingImages.map((im, i) => `<div class="att"><img src="${im.thumb}" alt="" /><button type="button" data-rm-img="${i}" aria-label="Remove">×</button></div>`).join('');
+  const fileHtml = pendingFiles.map((fl, i) => `<div class="att-file-chip"><span>📄 ${esc(fl.name)}</span><small>${esc(fl.meta || '')}</small><button type="button" data-rm-file="${i}" aria-label="Remove">×</button></div>`).join('');
+  box.innerHTML = imgHtml + fileHtml;
+  box.querySelectorAll('[data-rm-img]').forEach(b => b.onclick = () => { pendingImages.splice(Number(b.dataset.rmImg), 1); renderAttachPreview(); });
+  box.querySelectorAll('[data-rm-file]').forEach(b => b.onclick = () => { pendingFiles.splice(Number(b.dataset.rmFile), 1); renderAttachPreview(); });
 }
 
-if ($('#attachBtn')) $('#attachBtn').onclick = () => $('#imageInput').click();
+if ($('#attachBtn')) $('#attachBtn').onclick = () => $('#imageInput')?.click();
 if ($('#imageInput')) $('#imageInput').onchange = e => { addImageFiles(e.target.files); e.target.value = ''; };
+if ($('#cameraInput')) $('#cameraInput').onchange = e => { addImageFiles(e.target.files); e.target.value = ''; };
+if ($('#fileAttachInput')) $('#fileAttachInput').onchange = e => { addDocFiles(e.target.files); e.target.value = ''; };
 input.addEventListener('paste', e => {
-  const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
-  if (files.length) { e.preventDefault(); addImageFiles(files); }
+  const files = Array.from(e.clipboardData?.files || []);
+  if (files.length) { e.preventDefault(); addDocFiles(files); }
 });
 ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => {
   if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); $('#composer')?.classList.add('drag'); }
@@ -4007,22 +4091,89 @@ function syncModelQuickSelect() {
   }
 }
 
+function clientDescribeModel(provider, id, label = '') {
+  const m = String(id || '').toLowerCase();
+  if (provider === 'ollama') return { costPerChat: 'Free · Local', priceDetail: '$0.00 (offline on Mac)', desc: 'Runs 100% privately offline on your Mac with zero API cost.' };
+  if (provider === 'gemini') {
+    if (/pro|argon|carbon|neon/.test(m)) return { costPerChat: 'Free / ~$0.02', priceDetail: 'Free tier or ~$1.25/1M in · $10/1M out', desc: 'High-depth Gemini flagship reasoning model for complex Codex, Scripture, and dream synthesis.' };
+    if (/lite|hydrogen/.test(m)) return { costPerChat: 'Free', priceDetail: 'Free tier (~$0.001/msg)', desc: 'Ultra-fast lightweight Gemini executor — saves flagship quota while staying sharp.' };
+    return { costPerChat: 'Free', priceDetail: 'Free on Google AI Studio', desc: 'Fast everyday Gemini model with live thinking across all 51 Codex books + NLT Bible.' };
+  }
+  if (provider === 'openai') {
+    if (/^gpt-5/.test(m)) return { costPerChat: '~$0.05/chat', priceDetail: '~$2.50/1M in · $10/1M out', desc: 'OpenAI flagship strategy & reasoning engine for business, wealth, and deep audits.' };
+    if (/^(o3-mini|o4-mini)/.test(m)) return { costPerChat: '~$0.015/chat', priceDetail: '~$1.10/1M in · $4.40/1M out', desc: 'Compact OpenAI step-by-step reasoning model at low cost.' };
+    if (/^(o1|o3)/.test(m)) return { costPerChat: '~$0.12/chat', priceDetail: '~$10/1M in · $40/1M out', desc: 'Heavy-duty multi-step OpenAI reasoner for hard strategic crossroads.' };
+    return { costPerChat: '~$0.035/chat', priceDetail: '~$2.50/1M in · $10/1M out', desc: 'Balanced ChatGPT flagship (GPT-4o / 4.1) for sharp advice, images, and plans.' };
+  }
+  if (provider === 'anthropic') {
+    if (/opus/.test(m)) return { costPerChat: '~$0.18/chat', priceDetail: '~$15/1M in · $75/1M out', desc: 'Claude’s deepest literary & spiritual mind with Extended Thinking.' };
+    if (/haiku/.test(m)) return { costPerChat: '~$0.01/chat', priceDetail: '~$0.80/1M in · $4/1M out', desc: 'Fast, crisp Claude model at low cost.' };
+    return { costPerChat: '~$0.05/chat', priceDetail: '~$3/1M in · $15/1M out', desc: 'Best Rabbi storytelling & Extended Thinking balance.' };
+  }
+  if (provider === 'kimi') {
+    return { costPerChat: '~$0.008/chat', priceDetail: '~$0.60/1M in · $2.50/1M out', desc: 'Moonshot Kimi K2 long-chain reasoning model — streams full thinking at ~1/6th GPT/Claude cost.' };
+  }
+  return { costPerChat: 'Standard', priceDetail: 'Standard API rate', desc: label || id };
+}
+
 async function fetchModelCatalog(force = false) {
   if (!force && _liveModelCatalog) return _liveModelCatalog;
   if (window.location.origin.includes('github.io')) {
-    _liveModelCatalog = {
-      gemini: [
-        { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash', tag: 'Free · Thinking' },
-        { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro', tag: 'Deepest' },
-        { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', tag: 'Thinking' },
-        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', tag: 'Fast' }
-      ],
-      openai: [{ id: 'gpt-4o', label: 'GPT-4o', tag: 'Balanced' }, { id: 'o4-mini', label: 'o4-mini', tag: 'Reasoning' }],
-      anthropic: [{ id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', tag: 'Best Rabbi' }, { id: 'claude-opus-4-6', label: 'Claude Opus 4.6', tag: 'Deepest' }],
-      kimi: [{ id: 'kimi-k2-thinking', label: 'Kimi K2 Thinking', tag: 'Reasoning' }],
-      ollama: [{ id: 'llama3.1', label: 'Llama 3.1 (Local)', tag: 'Offline' }],
-      keyStatus: state.settings?.keyStatus || { gemini: true }
-    };
+    let base = null;
+    try {
+      const r = await fetch(`./models_catalog.json?t=${force ? Date.now() : '1'}`);
+      if (r.ok) base = await r.json();
+    } catch {}
+    if (!base) {
+      base = {
+        gemini: [
+          { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash', tag: 'Free · Thinking' },
+          { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', tag: 'Newest Flash' },
+          { id: 'gemini-4-neon', label: 'Gemini 4 Neon', tag: 'Pro' },
+          { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', tag: 'Pro' },
+          { id: 'gemini-4-argon', label: 'Gemini 4 Argon', tag: 'Pro' }
+        ],
+        openai: [
+          { id: 'gpt-4o', label: 'GPT-4o', tag: 'Balanced' },
+          { id: 'gpt-4.1', label: 'GPT-4.1', tag: 'Sharp' },
+          { id: 'gpt-5', label: 'GPT-5', tag: 'Flagship' },
+          { id: 'o4-mini', label: 'o4-mini', tag: 'Reasoning' },
+          { id: 'o3', label: 'o3', tag: 'Deep Reasoning' }
+        ],
+        anthropic: [
+          { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', tag: 'Best Rabbi · Thinking' },
+          { id: 'claude-opus-4-6', label: 'Claude Opus 4.6', tag: 'Deepest · Thinking' },
+          { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', tag: 'Fast' }
+        ],
+        kimi: [
+          { id: 'kimi-k2-thinking', label: 'Kimi K2 Thinking', tag: 'Reasoning' },
+          { id: 'kimi-k2-0905-preview', label: 'Kimi K2 Preview', tag: 'Fast' }
+        ],
+        ollama: [{ id: 'llama3.1', label: 'Llama 3.1 (Mac Local)', tag: 'Offline' }]
+      };
+    }
+    // Live browser refresh from Google Gemini API directly on iPhone!
+    try {
+      const gKey = state.settings?.directKey || localStorage.getItem('poseidon_direct_key') || '';
+      if (force && gKey) {
+        const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(gKey)}`);
+        if (gr.ok) {
+          const gd = await gr.json();
+          const liveG = (gd.models || [])
+            .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+            .map(m => ({ id: String(m.name || '').replace(/^models\//, ''), label: m.displayName || m.name.replace(/^models\//, ''), tag: 'Live' }))
+            .filter(m => /^(gemini|gemma)/i.test(m.id) && !/embedding|tts|image|vision|aqa|bisheng|computer-use|robotics|2\.5-flash$/i.test(m.id))
+            .reverse().slice(0, 18);
+          if (liveG.length) base.gemini = liveG;
+        }
+      }
+    } catch {}
+    ['gemini', 'openai', 'anthropic', 'kimi', 'ollama'].forEach(p => {
+      base[p] = (base[p] || []).map(item => ({ ...clientDescribeModel(p, item.id, item.label), ...item }));
+    });
+    base.liveFetched = { gemini: true, openai: true, anthropic: true, kimi: true };
+    base.keyStatus = Object.assign({ gemini: true }, state.settings?.keyStatus || {});
+    _liveModelCatalog = base;
     return _liveModelCatalog;
   }
   try {
@@ -4090,16 +4241,26 @@ function renderModelPopover() {
     : (cat.liveFetched?.[_mpActiveTab] ? `<div class="mp-notice"><span>Synced live from ${_mpActiveTab.toUpperCase()} — hover/tap ⓘ for details &amp; cost.</span></div>` : '');
   listEl.innerHTML = noticeHtml + models.map((m, idx) => {
     const isActive = (curProv === _mpActiveTab && curMod === m.id);
-    const costLabel = m.costPerChat || m.tag || 'Model';
-    return `<div class="mp-item${isActive ? ' active' : ''}" data-mp-select="${esc(m.id)}">
-      <span class="mp-item-main">
-        <span class="mp-item-name">${isActive ? '✓ ' : ''}${esc(m.label || m.id)}</span>
-        <span class="mp-item-id">${esc(m.id)}${m.tag ? ' · ' + esc(m.tag) : ''}</span>
-      </span>
-      <span class="mp-item-right">
-        <span class="mp-cost-pill">${esc(costLabel)}</span>
-        <button type="button" class="mp-info-btn" data-mp-info="${idx}" aria-label="What this model does">i</button>
-      </span>
+    const info = clientDescribeModel(_mpActiveTab, m.id, m.label);
+    const costLabel = m.costPerChat || info.costPerChat || m.tag || 'Model';
+    const descTxt = m.desc || info.desc || '';
+    const rateTxt = m.priceDetail || info.priceDetail || '';
+    return `<div class="mp-item-wrap">
+      <div class="mp-item${isActive ? ' active' : ''}" data-mp-select="${esc(m.id)}">
+        <span class="mp-item-main">
+          <span class="mp-item-name">${isActive ? '✓ ' : ''}${esc(m.label || m.id)}</span>
+          <span class="mp-item-id">${esc(m.id)}${m.tag ? ' · ' + esc(m.tag) : ''}</span>
+        </span>
+        <span class="mp-item-right">
+          <span class="mp-cost-pill">${esc(costLabel)}</span>
+          <button type="button" class="mp-info-btn" data-mp-info="${idx}" aria-label="Model info">i</button>
+        </span>
+      </div>
+      <div class="mp-inline-info hidden" data-mp-drawer="${idx}">
+        <strong>What ${esc(m.label || m.id)} does</strong>
+        <span>${esc(descTxt)}</span>
+        <span class="mp-inline-rate">Est. ${esc(costLabel)}${rateTxt ? ' · ' + esc(rateTxt) : ''}</span>
+      </div>
     </div>`;
   }).join('');
   const addKeyBtn = $('#mpAddKeyNow');
@@ -4111,18 +4272,25 @@ function renderModelPopover() {
     };
   }
   listEl.querySelectorAll('[data-mp-info]').forEach(ib => {
-    const mObj = models[Number(ib.dataset.mpInfo)] || {};
-    ib.onmouseenter = () => showModelInfoTooltip(ib, mObj);
-    ib.onmouseleave = () => hideModelInfoTooltip();
+    const idx = Number(ib.dataset.mpInfo);
+    const mObj = Object.assign(clientDescribeModel(_mpActiveTab, models[idx]?.id), models[idx] || {});
+    if (window.innerWidth > 900) {
+      ib.onmouseenter = () => showModelInfoTooltip(ib, mObj);
+      ib.onmouseleave = () => hideModelInfoTooltip();
+    }
     ib.onclick = (ev) => {
+      ev.preventDefault();
       ev.stopPropagation();
-      const tip = $('#mpInfoTooltip');
-      if (tip && !tip.classList.contains('hidden') && tip._anchor === ib) {
-        hideModelInfoTooltip();
-        tip._anchor = null;
-      } else {
-        showModelInfoTooltip(ib, mObj);
-        ensureModelInfoTooltip()._anchor = ib;
+      hideModelInfoTooltip();
+      const drawer = listEl.querySelector(`[data-mp-drawer="${idx}"]`);
+      if (!drawer) return;
+      const willOpen = drawer.classList.contains('hidden');
+      listEl.querySelectorAll('.mp-inline-info').forEach(d => d.classList.add('hidden'));
+      listEl.querySelectorAll('.mp-info-btn').forEach(b => b.classList.remove('open'));
+      if (willOpen) {
+        drawer.classList.remove('hidden');
+        ib.classList.add('open');
+        drawer.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
     };
   });
@@ -6175,8 +6343,12 @@ document.querySelectorAll('#composerActionSheet [data-sheet-action]').forEach(bt
         input.focus();
         toast('Tap inside the message box and tap Paste', 'gold');
       }
+    } else if (act === 'take-photo') {
+      $('#cameraInput')?.click();
     } else if (act === 'attach-image') {
       $('#imageInput')?.click();
+    } else if (act === 'attach-file') {
+      $('#fileAttachInput')?.click();
     } else if (act === 'read-chapter') {
       openCodexReader(bm?.bookId, bm?.chapterNumber, 'reader');
     } else if (act === 'discuss-chapter') {
