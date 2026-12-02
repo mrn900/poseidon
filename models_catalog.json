@@ -347,10 +347,10 @@
   ],
   "liveFetched": {
     "ollama": true,
-    "openai": true,
-    "gemini": true
+    "gemini": true,
+    "openai": true
   },
-  "updatedAt": "2026-12-02T02:06:18.557Z",
+  "updatedAt": "2026-12-02T02:06:45.388Z",
   "activeProvider": "gemini",
   "activeModel": "gemini-4-hydrogen",
   "keyStatus": {
