@@ -8163,7 +8163,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       }
     }
   });
-  navigator.serviceWorker.register('./sw.js?v=1796240521750', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('./sw.js?v=1796308966134', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
   }).catch(() => {});
 }
