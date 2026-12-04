@@ -1994,10 +1994,130 @@ async function send(text) {
   let thoughtStartMs = null;
   let thoughtElapsed = null;
   const isGh = Boolean(window.location.origin && window.location.origin.includes('github.io'));
+  const selProv = state.settings?.provider || 'gemini';
+  const selMod = state.settings?.model || '';
 
   try {
-    if (isGh) {
-      // On GitHub Pages (Phone, iPad, or Mac), stream directly from Gemini 3 Flash in ~2 seconds with zero pre-flight ping delay!
+    let tunnelStreamResp = null;
+
+    if (isGh && selProv !== 'gemini') {
+      // 1. Non-Gemini provider (ChatGPT / Claude / Kimi) on mobile -> Route through live Mac Tunnel first (where your OpenAI/Claude/Kimi keys & spend guard live)!
+      try {
+        const eps = await getEffectiveSyncEndpoints();
+        for (const ep of eps) {
+          try {
+            const probeCtrl = new AbortController();
+            const ptid = setTimeout(() => probeCtrl.abort(), 8000);
+            const onAbort = () => probeCtrl.abort();
+            signal.addEventListener('abort', onAbort, { once: true });
+            const tr = await fetch(`${ep}/api/chat?stream=true`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+              signal: probeCtrl.signal,
+              body: JSON.stringify({
+                message: text,
+                provider: selProv,
+                model: selMod,
+                images: images.map(i => ({ mime: i.mime, data: i.data, thumb: i.thumb }))
+              })
+            });
+            clearTimeout(ptid);
+            signal.removeEventListener('abort', onAbort);
+            if (tr && tr.ok) {
+              tunnelStreamResp = tr;
+              break;
+            }
+          } catch {}
+        }
+      } catch {}
+
+      // 2. If Mac is asleep/unreachable, check if user saved a direct OpenAI/Kimi key on this phone!
+      if (!tunnelStreamResp && (selProv === 'openai' || selProv === 'kimi')) {
+        let localProvKeys = {};
+        try { localProvKeys = JSON.parse(localStorage.getItem('poseidon_provider_keys_v1') || '{}'); } catch {}
+        const directProvKey = localProvKeys[selProv] || state.settings?.apiKeys?.[selProv] || '';
+        if (directProvKey && !directProvKey.startsWith('••••')) {
+          const endpoint = selProv === 'kimi' ? 'https://api.moonshot.ai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+          const useMod = selMod || (selProv === 'kimi' ? 'kimi-k2-thinking' : 'gpt-4o');
+          const sys = buildLiveClientBrainContext(text);
+          const hist = (state.convo || []).slice(-18).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') }));
+          hist.push({
+            role: 'user',
+            content: (selProv === 'openai' && images.length)
+              ? [{ type: 'text', text: `[Current Date & Time: ${fmtStamp(Date.now())}]\n${expandReplyQuoteClient(text)}` }, ...images.map(im => ({ type: 'image_url', image_url: { url: `data:${im.mime || 'image/jpeg'};base64,${im.data}` } }))]
+              : `[Current Date & Time: ${fmtStamp(Date.now())}]\n${expandReplyQuoteClient(text)}`
+          });
+          const isReasoner = selProv === 'openai' && /^(o1|o3|o4|gpt-5)/i.test(useMod);
+          const oaRes = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${directProvKey}` },
+            signal,
+            body: JSON.stringify({
+              model: useMod,
+              stream: true,
+              ...(isReasoner ? { max_completion_tokens: 16384 } : { max_tokens: 16384 }),
+              messages: [{ role: 'system', content: sys }, ...hist]
+            })
+          }).catch(() => null);
+          if (oaRes && oaRes.ok) {
+            stampModelBadge(t, selProv, useMod);
+            const rdr = oaRes.body.getReader();
+            const dec = new TextDecoder();
+            let buf = '';
+            while (true) {
+              const { value, done } = await rdr.read();
+              if (done) break;
+              buf += dec.decode(value, { stream: true });
+              const lns = buf.split('\n');
+              buf = lns.pop();
+              for (const ln of lns) {
+                const trm = ln.trim();
+                if (!trm.startsWith('data:')) continue;
+                const js = trm.slice(5).trim();
+                if (!js || js === '[DONE]') continue;
+                try {
+                  const obj = JSON.parse(js);
+                  const delta = obj.choices?.[0]?.delta || {};
+                  if (delta.reasoning_content) {
+                    if (!thoughtStartMs) thoughtStartMs = Date.now();
+                    t._thought = (t._thought || '') + delta.reasoning_content;
+                    upsertThoughtBox(t, t._thought, true, (Date.now() - thoughtStartMs) / 1000);
+                  }
+                  if (delta.content) {
+                    if (!streamStarted) {
+                      streamStarted = true;
+                      bubble.innerHTML = '';
+                      if (t._thought && thoughtStartMs) upsertThoughtBox(t, t._thought, false, (Date.now() - thoughtStartMs) / 1000);
+                    }
+                    fullReply += delta.content.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
+                    t._rawText = fullReply;
+                    bubble.innerHTML = md(fullReply);
+                  }
+                } catch {}
+              }
+            }
+            if (fullReply && fullReply.trim()) {
+              renderBubbleCodexRefs(t, fullReply, text);
+              const replyTs = Date.now();
+              const uMsg = { role: 'user', content: text, ts: userTs, images: images.map(i => ({ thumb: i.thumb })) };
+              const aMsg = { role: 'assistant', content: fullReply, ...(t._thought ? { thought: t._thought } : {}), provider: selProv, model: useMod, ts: replyTs };
+              state.convo = state.convo || [];
+              state.pendingMessages = state.pendingMessages || [];
+              state.convo.push(uMsg, aMsg);
+              state.pendingMessages.push(uMsg, aMsg);
+              if (state.brain) state.brain.lastChatAt = replyTs;
+              updateLastInChatStatus();
+              syncNewMessagesEverywhere(uMsg, aMsg);
+              if (typeof loadConversations === 'function') loadConversations();
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    if (isGh && !tunnelStreamResp) {
+      // Direct Gemini autonomous streaming on GitHub Pages (or honest fallback when Mac is asleep and no phone OpenAI key is set)
       fullReply = await directAutonomousGeminiChat(text, images, signal, (chunk, accumulated) => {
         if (!streamStarted) {
           streamStarted = true;
@@ -2019,10 +2139,18 @@ async function send(text) {
         thoughtElapsed = (Date.now() - thoughtStartMs) / 1000;
         upsertThoughtBox(t, t._thought, false, thoughtElapsed);
       }
-      const reqMod = state.settings?.model || 'gemini-3-flash-preview';
-      const usedMod = _lastClientModelUsed || reqMod;
-      const stepped = (reqMod && usedMod !== reqMod) ? reqMod : '';
-      if (stepped) toast(`${reqMod} busy — answered with ${usedMod}`, 'gold');
+      const usedMod = _lastClientModelUsed || 'gemini-3-flash-preview';
+      let stepped = '';
+      if (selProv !== 'gemini') {
+        stepped = selMod || selProv;
+        toast(`Mac offline (${selProv.toUpperCase()} key is on Mac) — answered with ${usedMod}`, 'gold');
+      } else {
+        const reqMod = selMod || 'gemini-3-flash-preview';
+        if (reqMod && usedMod !== reqMod) {
+          stepped = reqMod;
+          toast(`${reqMod} busy — answered with ${usedMod}`, 'gold');
+        }
+      }
       stampModelBadge(t, 'gemini', usedMod, stepped);
       bubble.innerHTML = md(fullReply);
       t._rawText = fullReply;
@@ -2042,11 +2170,11 @@ async function send(text) {
       return;
     }
 
-    const r = await fetch('/api/chat?stream=true', {
+    const r = tunnelStreamResp || await fetch('/api/chat?stream=true', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal,
-      body: JSON.stringify({ message: text, images: images.map(i => ({ mime: i.mime, data: i.data, thumb: i.thumb })) })
+      body: JSON.stringify({ message: text, provider: selProv, model: selMod, images: images.map(i => ({ mime: i.mime, data: i.data, thumb: i.thumb })) })
     });
 
     if (!r.ok) {
@@ -4680,6 +4808,13 @@ $('#saveSettings').onclick = async () => {
       }
     } else {
       state.settings = Object.assign(state.settings || {}, body);
+    }
+    if (chosenProvider !== 'ollama' && enteredKey && !enteredKey.startsWith('••••')) {
+      try {
+        const pk = JSON.parse(localStorage.getItem('poseidon_provider_keys_v1') || '{}');
+        pk[chosenProvider] = enteredKey;
+        localStorage.setItem('poseidon_provider_keys_v1', JSON.stringify(pk));
+      } catch {}
     }
     if (chosenProvider === 'gemini' && enteredKey && !enteredKey.startsWith('••••')) {
       state.settings.directKey = enteredKey;
@@ -8143,7 +8278,7 @@ if ($('#copyLanBtn')) {
 }
 
 // ---------- Register Service Worker for Offline / Mac-Off Access ----------
-const APP_SW_VERSION = 'poseidon-sanctum-v52';
+const APP_SW_VERSION = 'poseidon-sanctum-v53';
 if ('caches' in window) {
   caches.keys().then(keys => {
     keys.forEach(k => {
@@ -8163,7 +8298,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       }
     }
   });
-  navigator.serviceWorker.register('./sw.js?v=1796339967833', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('./sw.js?v=1796344920891', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
   }).catch(() => {});
 }
