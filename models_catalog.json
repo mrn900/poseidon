@@ -1,92 +1,12 @@
 {
   "gemini": [
     {
-      "costPerChat": "Free tier / ~$0.02",
-      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
-      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
-      "id": "gemini-4-neon",
-      "label": "Gemini 4 Neon",
-      "tag": "Live"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free tier (~$0.001/msg if billed)",
-      "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
-      "id": "gemini-4-hydrogen",
-      "label": "Gemini 4 Hydrogen",
-      "tag": "Live"
-    },
-    {
-      "costPerChat": "Free tier / ~$0.02",
-      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
-      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
-      "id": "gemini-4-carbon",
-      "label": "Gemini 4 Carbon",
-      "tag": "Live"
-    },
-    {
-      "costPerChat": "Free tier / ~$0.02",
-      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
-      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
-      "id": "gemini-4-argon",
-      "label": "Gemini 4 Argon",
-      "tag": "Live"
-    },
-    {
       "costPerChat": "Free",
       "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
       "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-3.8-flash",
-      "label": "Gemini 3.8 Flash",
-      "tag": "Fast"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-3.7-flash",
-      "label": "Gemini 3.7 Flash",
-      "tag": "Fast"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-3.6-flash",
-      "label": "Gemini 3.6 Flash",
-      "tag": "Fast"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-3.5-transcribe",
-      "label": "Gemini 3.5 Transcribe",
-      "tag": "Live"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-omni-1.2-flash",
-      "label": "Gemini Omni 1.2 Flash",
-      "tag": "Fast"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-omni-1.1-flash",
-      "label": "Gemini Omni 1.1 Flash",
-      "tag": "Fast"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-omni-flash-preview",
-      "label": "Gemini Omni Flash Preview",
-      "tag": "Fast"
+      "id": "gemini-3-flash-preview",
+      "label": "Gemini 3 Flash",
+      "tag": "Free · Thinking"
     },
     {
       "costPerChat": "Free",
@@ -94,23 +14,7 @@
       "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
       "id": "gemini-3.5-flash-lite",
       "label": "Gemini 3.5 Flash Lite",
-      "tag": "Fast"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-3.5-flash",
-      "label": "Gemini 3.5 Flash",
-      "tag": "Fast"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-nano-banana-2.1",
-      "label": "Nano Banana 2.1",
-      "tag": "Live"
+      "tag": "Free · Fast"
     },
     {
       "costPerChat": "Free",
@@ -118,7 +22,23 @@
       "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
       "id": "gemini-3.1-flash-lite",
       "label": "Gemini 3.1 Flash Lite",
-      "tag": "Fast"
+      "tag": "Free · Ultra-Fast"
+    },
+    {
+      "costPerChat": "Free",
+      "priceDetail": "Free tier (~$0.001/msg if billed)",
+      "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
+      "id": "gemini-flash-lite-latest",
+      "label": "Gemini Flash Lite Latest",
+      "tag": "Free · Always-On"
+    },
+    {
+      "costPerChat": "Free tier / ~$0.02",
+      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
+      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
+      "id": "gemini-3.1-pro-preview",
+      "label": "Gemini 3.1 Pro",
+      "tag": "Paid Billing Tier"
     },
     {
       "costPerChat": "Free",
@@ -127,22 +47,6 @@
       "id": "gemini-3.1-flash-lite-preview",
       "label": "Gemini 3.1 Flash Lite Preview",
       "tag": "Fast"
-    },
-    {
-      "costPerChat": "Free tier / ~$0.02",
-      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
-      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
-      "id": "gemini-3.1-pro-preview-customtools",
-      "label": "Gemini 3.1 Pro Preview Custom Tools",
-      "tag": "Pro"
-    },
-    {
-      "costPerChat": "Free tier / ~$0.02",
-      "priceDetail": "Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)",
-      "desc": "High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.",
-      "id": "gemini-3.1-pro-preview",
-      "label": "Gemini 3.1 Pro Preview",
-      "tag": "Pro"
     }
   ],
   "openai": [
@@ -350,9 +254,9 @@
     "gemini": true,
     "openai": true
   },
-  "updatedAt": "2026-12-04T00:42:02.784Z",
+  "updatedAt": "2026-12-04T00:57:16.436Z",
   "activeProvider": "gemini",
-  "activeModel": "gemini-4-hydrogen",
+  "activeModel": "gemini-3-flash-preview",
   "keyStatus": {
     "gemini": true,
     "openai": false,
