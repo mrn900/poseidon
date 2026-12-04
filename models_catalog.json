@@ -254,7 +254,7 @@
     "gemini": true,
     "openai": true
   },
-  "updatedAt": "2026-12-04T17:18:56.326Z",
+  "updatedAt": "2026-12-04T17:19:18.040Z",
   "activeProvider": "gemini",
   "activeModel": "gemini-3-flash-preview",
   "keyStatus": {
