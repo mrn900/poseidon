@@ -8286,7 +8286,7 @@ if ('caches' in window) {
   }).catch(() => {});
 }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js?v=1796405944976', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('./sw.js?v=1796409699340', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
   }).catch(() => {});
 }
