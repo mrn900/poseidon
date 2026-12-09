@@ -228,33 +228,16 @@
       "costPerChat": "Free · Local",
       "priceDetail": "$0.00 (runs offline on your Mac)",
       "desc": "Runs 100% privately on your Mac via Ollama with zero internet or API charges. Great for private diary confessions.",
-      "id": "gdisney/mistral-uncensored:latest",
-      "label": "gdisney/mistral-uncensored:latest",
-      "tag": "Local · Free"
-    },
-    {
-      "costPerChat": "Free · Local",
-      "priceDetail": "$0.00 (runs offline on your Mac)",
-      "desc": "Runs 100% privately on your Mac via Ollama with zero internet or API charges. Great for private diary confessions.",
-      "id": "qwen3-coder:480b-cloud",
-      "label": "qwen3-coder:480b-cloud",
-      "tag": "Local · Free"
-    },
-    {
-      "costPerChat": "Free · Local",
-      "priceDetail": "$0.00 (runs offline on your Mac)",
-      "desc": "Runs 100% privately on your Mac via Ollama with zero internet or API charges. Great for private diary confessions.",
-      "id": "gpt-oss:20b",
-      "label": "gpt-oss:20b",
-      "tag": "Local · Free"
+      "id": "llama3.1",
+      "label": "Llama 3.1 (Local)",
+      "tag": "Offline"
     }
   ],
   "liveFetched": {
-    "ollama": true,
     "gemini": true,
     "openai": true
   },
-  "updatedAt": "2026-12-06T21:27:35.614Z",
+  "updatedAt": "2026-12-09T01:43:43.685Z",
   "activeProvider": "gemini",
   "activeModel": "gemini-3-flash-preview",
   "keyStatus": {
