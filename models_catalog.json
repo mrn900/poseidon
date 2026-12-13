@@ -75,22 +75,6 @@
       "tag": "Reasoning"
     },
     {
-      "costPerChat": "~$0.12/chat",
-      "priceDetail": "~$10 / 1M in · $40 / 1M out",
-      "desc": "Heavy-duty multi-step OpenAI reasoner for your hardest strategic crossroads.",
-      "id": "o3-2025-04-16",
-      "label": "o3-2025-04-16",
-      "tag": "Reasoning"
-    },
-    {
-      "costPerChat": "~$0.12/chat",
-      "priceDetail": "~$10 / 1M in · $40 / 1M out",
-      "desc": "Heavy-duty multi-step OpenAI reasoner for your hardest strategic crossroads.",
-      "id": "o3",
-      "label": "o3",
-      "tag": "Reasoning"
-    },
-    {
       "costPerChat": "~$0.05/chat",
       "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
       "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
@@ -169,6 +153,22 @@
       "id": "gpt-5.4-2026-03-05",
       "label": "gpt-5.4-2026-03-05",
       "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.4",
+      "label": "gpt-5.4",
+      "tag": "Reasoning"
+    },
+    {
+      "costPerChat": "~$0.05/chat",
+      "priceDetail": "~$2.50 / 1M in · $10 / 1M out",
+      "desc": "OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.",
+      "id": "gpt-5.2-2025-12-11",
+      "label": "gpt-5.2-2025-12-11",
+      "tag": "Reasoning"
     }
   ],
   "anthropic": [
@@ -237,7 +237,7 @@
     "gemini": true,
     "openai": true
   },
-  "updatedAt": "2026-12-11T00:13:32.717Z",
+  "updatedAt": "2026-12-13T13:39:06.847Z",
   "activeProvider": "gemini",
   "activeModel": "gemini-3-flash-preview",
   "keyStatus": {
