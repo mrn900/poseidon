@@ -1,19 +1,19 @@
-// Global ngrok warning bypass for ngrok API and asset requests
+// Permanent Cloud Backend routing: if a cloud API base is configured, route /api/* to it.
+function getPoseidonApiBase() {
+  try {
+    const base = (window.POSEIDON_API_BASE || localStorage.getItem("poseidon_cloud_url") || "").trim().replace(/\/+$/, "");
+    return /^https?:\/\//i.test(base) ? base : "";
+  } catch { return ""; }
+}
+function isStaticOnlyOrigin() {
+  return Boolean(window.location.origin && window.location.origin.includes("github.io") && !getPoseidonApiBase());
+}
 (function() {
   const _origFetch = window.fetch;
   window.fetch = function(input, init) {
-    const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-    if (urlStr.includes('ngrok') || (window.location.hostname && window.location.hostname.includes('ngrok'))) {
-      init = init ? { ...init } : {};
-      if (init.headers instanceof Headers) {
-        if (!init.headers.has('ngrok-skip-browser-warning')) {
-          init.headers.set('ngrok-skip-browser-warning', 'true');
-        }
-      } else if (Array.isArray(init.headers)) {
-        init.headers = [...init.headers, ['ngrok-skip-browser-warning', 'true']];
-      } else {
-        init.headers = Object.assign({}, init.headers, { 'ngrok-skip-browser-warning': 'true' });
-      }
+    const base = getPoseidonApiBase();
+    if (base && typeof input === "string" && input.startsWith("/api/")) {
+      input = base + input;
     }
     return _origFetch.call(this, input, init);
   };
@@ -563,7 +563,7 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
         if (!msgs.querySelector('.m')) welcome();
       }, 180);
       saveLocalVault(true);
-      if (!window.location.origin.includes('github.io')) {
+      if (!isStaticOnlyOrigin()) {
         try {
           const r = await fetch('/api/message/delete', {
             method: 'POST',
@@ -593,7 +593,7 @@ function addMsg(role, content, ts = Date.now(), cls = '', images = [], extra = n
           const ins = (removedIdx >= 0 && removedIdx <= state.convo.length) ? removedIdx : state.convo.length;
           state.convo.splice(ins, 0, removedObj);
           saveLocalVault(true);
-          if (!window.location.origin.includes('github.io')) {
+          if (!isStaticOnlyOrigin()) {
             await fetch('/api/message/restore', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -840,6 +840,8 @@ let _vaultSaveTimer = null;
 let _codexHydrating = false;
 
 function _flushLocalVaultNow() {
+  // When connected to the live cloud server + Postgres, never freeze the main thread dumping 9MB of books to localStorage.
+  if (!isStaticOnlyOrigin()) return;
   try {
     const rawBrain = state.brain || {};
     const preservedBooks = Array.isArray(rawBrain.books)
@@ -962,7 +964,7 @@ async function ensureFullCodexChaptersLoaded() {
   _codexHydrating = true;
   try {
     const urls = [];
-    if (!window.location.origin.includes('github.io')) urls.push('/api/state');
+    if (!isStaticOnlyOrigin()) urls.push('/api/state');
     urls.push(`./data_state.json?v=${Date.now()}`);
     urls.push(`https://raw.githubusercontent.com/mrn900/poseidon/main/data_state.json?v=${Date.now()}`);
     for (const u of urls) {
@@ -1992,7 +1994,7 @@ async function send(text) {
   let wasAborted = false;
   let thoughtStartMs = null;
   let thoughtElapsed = null;
-  const isGh = Boolean(window.location.origin && window.location.origin.includes('github.io'));
+  const isGh = Boolean(window.location.origin && isStaticOnlyOrigin());
   const selProv = state.settings?.provider || 'gemini';
   const selMod = state.settings?.model || '';
 
@@ -2344,7 +2346,7 @@ async function send(text) {
         bubble.innerHTML = md('*(Poseidon was halted)*');
         return;
       }
-      bubble.innerHTML = 'Mac is currently asleep/offline and direct key was not reached. All 83 Sacred Books in your Codex Reader, Dreams, and Rants remain 100% accessible offline right now.';
+      bubble.innerHTML = 'Poseidon server is temporarily unreachable. Your Sacred Library and cached archives remain accessible — please retry in a moment.';
       bubble.classList.add('error');
     }
   } finally {
@@ -2476,7 +2478,7 @@ async function addDocFiles(fileList) {
     }
     const sizeKb = Math.max(1, Math.round(f.size / 1024));
     const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       try {
         const b64 = await new Promise((res, rej) => {
           const r = new FileReader();
@@ -3222,7 +3224,7 @@ document.querySelectorAll('.tabs .tab').forEach(t => {
 
 async function refreshBrain() {
   try {
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       const r = await fetch('/api/brain');
       if (r && r.ok) {
         state.brain = await r.json();
@@ -3786,7 +3788,7 @@ function renderBrain() {
           btn.textContent = 'Interpreting...';
           try {
             let handled = false;
-            if (!window.location.origin.includes('github.io')) {
+            if (!isStaticOnlyOrigin()) {
               const res = await fetch('/api/dreams/interpret', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -4066,7 +4068,7 @@ $('#reflect').onclick = async () => {
   btn.textContent = 'Analyzing Deep Memory...';
   try {
     let handled = false;
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       const r = await fetch('/api/reflect', { method: 'POST' }).catch(() => null);
       if (r && r.ok) {
         const j = await r.json();
@@ -4128,7 +4130,7 @@ $('#forecastBtn').onclick = async () => {
   btn.textContent = 'Calculating Quantum Trajectories...';
   try {
     let handled = false;
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       const res = await fetch('/api/oracle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4233,7 +4235,7 @@ $('#saveDreamBtn').onclick = async () => {
   btn.disabled = true;
   try {
     let savedServer = false;
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       const res = await fetch('/api/dreams', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4298,7 +4300,7 @@ $('#saveRantBtn').onclick = async () => {
   btn.disabled = true;
   try {
     let savedServer = false;
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       const res = await fetch('/api/rants', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4412,7 +4414,7 @@ function clientDescribeModel(provider, id, label = '') {
 
 async function fetchModelCatalog(force = false) {
   if (!force && _liveModelCatalog) return _liveModelCatalog;
-  if (window.location.origin.includes('github.io')) {
+  if (isStaticOnlyOrigin()) {
     let base = null;
     try {
       const r = await fetch(`./models_catalog.json?t=${force ? Date.now() : '1'}`);
@@ -4529,7 +4531,7 @@ function renderModelPopover() {
   const models = cat[_mpActiveTab] || [];
   const curProv = state.settings?.provider || 'gemini';
   const curMod = state.settings?.model || state.settings?.defaultModels?.[curProv] || '';
-  const needsKey = _mpActiveTab !== 'ollama' && !ks[_mpActiveTab] && !window.location.origin.includes('github.io');
+  const needsKey = _mpActiveTab !== 'ollama' && !ks[_mpActiveTab] && !isStaticOnlyOrigin();
   const noticeHtml = needsKey
     ? `<div class="mp-notice"><span>Add your ${_mpActiveTab.toUpperCase()} API key to use these models.</span><button type="button" id="mpAddKeyNow">Add Key</button></div>`
     : (cat.liveFetched?.[_mpActiveTab] ? `<div class="mp-notice"><span>Synced live from ${_mpActiveTab.toUpperCase()} — hover/tap ⓘ for details &amp; cost.</span></div>` : '');
@@ -4603,7 +4605,7 @@ function renderModelPopover() {
         return;
       }
       try {
-        if (!window.location.origin.includes('github.io')) {
+        if (!isStaticOnlyOrigin()) {
           const res = await fetch('/api/settings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -4694,7 +4696,7 @@ function syncProvider() {
 async function refreshSettingsBalances() {
   const box = $('#sBalancesList');
   if (!box) return;
-  if (window.location.origin.includes('github.io')) {
+  if (isStaticOnlyOrigin()) {
     box.innerHTML = `<div class="bal-row"><div class="bal-left"><strong>Google Gemini</strong><span>GitHub Pages Autonomous Mode</span></div><div class="bal-right"><span class="bal-amt">Free Tier</span><a class="bal-topup" href="https://aistudio.google.com/apikey" target="_blank">Console ↗</a></div></div>`;
     return;
   }
@@ -4749,14 +4751,14 @@ if (quickModelSel) {
   quickModelSel.onchange = async () => {
     const chosen = quickModelSel.value;
     const keyStatus = state.settings?.keyStatus || {};
-    if (chosen !== 'ollama' && chosen !== 'gemini' && !keyStatus[chosen] && !window.location.origin.includes('github.io')) {
+    if (chosen !== 'ollama' && chosen !== 'gemini' && !keyStatus[chosen] && !isStaticOnlyOrigin()) {
       $('#sProvider').value = chosen;
       openSettings();
       toast(`Add your ${chosen.toUpperCase()} API key to activate it`, 'gold');
       return;
     }
     try {
-      if (!window.location.origin.includes('github.io')) {
+      if (!isStaticOnlyOrigin()) {
         const res = await fetch('/api/settings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -4794,7 +4796,7 @@ $('#saveSettings').onclick = async () => {
     }
   };
   try {
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       const res = await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4912,6 +4914,7 @@ function saveLocalConversationsStore(mapObj) {
 }
 
 function syncCurrentConvoToLocalStore() {
+  if (!isStaticOnlyOrigin()) return;
   const activeId = state.activeConvoId || 'main';
   const mapObj = getLocalConversationsStore();
   mapObj[activeId] = state.convo || [];
@@ -4920,7 +4923,7 @@ function syncCurrentConvoToLocalStore() {
 
 async function loadConversations() {
   let loadedFromServer = false;
-  if (!window.location.origin.includes('github.io')) {
+  if (!isStaticOnlyOrigin()) {
     try {
       const res = await fetch('/api/conversations');
       if (res && res.ok) {
@@ -4975,7 +4978,7 @@ async function switchActiveConversation(id) {
   if (!id) return;
   syncCurrentConvoToLocalStore();
   let switchedOnServer = false;
-  if (!window.location.origin.includes('github.io')) {
+  if (!isStaticOnlyOrigin()) {
     try {
       const res = await fetch(`/api/conversations/${encodeURIComponent(id)}`);
       if (res && res.ok) {
@@ -5056,7 +5059,7 @@ function renderDrawerConversations(filterStr = '') {
           const nextTitle = prompt('Rename conversation:', cur.title || '');
           if (nextTitle && nextTitle.trim()) {
             cur.title = nextTitle.trim();
-            if (!window.location.origin.includes('github.io')) {
+            if (!isStaticOnlyOrigin()) {
               await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
@@ -5071,7 +5074,7 @@ function renderDrawerConversations(filterStr = '') {
         if (act === 'pin') {
           const nextPin = !cur.pinned;
           cur.pinned = nextPin;
-          if (!window.location.origin.includes('github.io')) {
+          if (!isStaticOnlyOrigin()) {
             await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
@@ -5084,7 +5087,7 @@ function renderDrawerConversations(filterStr = '') {
         }
         if (act === 'delete') {
           if (!confirm(`Delete "${cur.title || 'this conversation'}"?`)) return;
-          if (!window.location.origin.includes('github.io')) {
+          if (!isStaticOnlyOrigin()) {
             await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
           } else {
             state.conversations = (state.conversations || []).filter(x => x.id !== id);
@@ -5173,7 +5176,7 @@ function renderConversations() {
       if (btn.dataset.confirming) {
         btn.disabled = true;
         try {
-          if (!window.location.origin.includes('github.io')) {
+          if (!isStaticOnlyOrigin()) {
             await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
           }
         } catch {}
@@ -5245,7 +5248,7 @@ async function loadMonthlyArchives() {
   container.innerHTML = '<div class="empty">Scanning monthly archives...</div>';
 
   let months = [];
-  if (!window.location.origin.includes('github.io')) {
+  if (!isStaticOnlyOrigin()) {
     try {
       const res = await fetch('/api/monthly');
       if (res && res.ok) {
@@ -5316,7 +5319,7 @@ async function loadMonthlyArchives() {
 async function showMonthlyViewer(month, category = 'overview') {
   try {
     let data = null;
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       try {
         const res = await fetch(`/api/monthly/${encodeURIComponent(month)}`);
         if (res && res.ok) data = await res.json();
@@ -5437,7 +5440,7 @@ $('#syncMonthlyBtn').onclick = async () => {
   btn.disabled = true;
   btn.textContent = 'Syncing...';
   try {
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       await fetch('/api/monthly/sync', { method: 'POST' }).catch(() => {});
     }
     await loadMonthlyArchives();
@@ -5450,7 +5453,7 @@ async function startNewChat() {
   if (typeof closeGptDrawer === 'function') closeGptDrawer();
   syncCurrentConvoToLocalStore();
   let createdServer = false;
-  if (!window.location.origin.includes('github.io')) {
+  if (!isStaticOnlyOrigin()) {
     try {
       const res = await fetch('/api/conversations', {
         method: 'POST',
@@ -5550,7 +5553,7 @@ function setCodexView(viewMode = 'reader') {
 }
 
 function openBookPdfOrArchivalText(bookId) {
-  if (!window.location.origin.includes('github.io')) {
+  if (!isStaticOnlyOrigin()) {
     codexReadMode = 'pdf';
     openCodexReader(bookId, selectedCodexChapterNum || 1, 'reader');
     toast('Opened Original Book Pages inside Codex Reader', 'teal');
@@ -5939,7 +5942,7 @@ function renderCodexReaderChamber() {
       <div class="apple-reader-toolbar">
         <div class="art-modes" role="tablist">
           <button type="button" class="art-mode-btn ${codexReadMode === 'fulltext' ? 'active' : ''}" data-rmode="fulltext">Read Book Text</button>
-          ${(!window.location.origin.includes('github.io') && book.pdfFile) ? `<button type="button" class="art-mode-btn ${codexReadMode === 'pdf' ? 'active' : ''}" data-rmode="pdf">Original PDF Pages</button>` : ''}
+          ${(!isStaticOnlyOrigin() && book.pdfFile) ? `<button type="button" class="art-mode-btn ${codexReadMode === 'pdf' ? 'active' : ''}" data-rmode="pdf">Original PDF Pages</button>` : ''}
           <button type="button" class="art-mode-btn ${codexReadMode === 'masterclass' ? 'active' : ''}" data-rmode="masterclass">Rabbi Masterclass</button>
           <button type="button" class="art-mode-btn ${codexReadMode === 'howto' ? 'active' : ''}" data-rmode="howto">Action Protocol</button>
         </div>
@@ -6105,7 +6108,7 @@ function renderCodexReaderChamber() {
       deepDiveBtn.textContent = 'Expanding Chapter...';
       try {
         let expanded = null;
-        if (!window.location.origin.includes('github.io')) {
+        if (!isStaticOnlyOrigin()) {
           const res = await fetch('/api/books/deep-dive', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -6918,7 +6921,7 @@ async function smartSaveOrDownloadFile({ fileObj = null, url = '', idbId = '', n
     } catch {}
   }
   const isMob = isMobileTouchDevice();
-  const isGh = window.location.origin.includes('github.io');
+  const isGh = isStaticOnlyOrigin();
   const dlUrl = url ? (url.includes('?') ? (url.includes('download=1') ? url : `${url}&download=1`) : `${url}?download=1`) : '';
 
   // 3. On Desktop same-origin Mac server, let the browser stream directly via Content-Disposition: attachment
@@ -7069,7 +7072,7 @@ async function fetchMediaVaultItems() {
   const pill = $('#filesSyncStatusPill');
   const st = getClientMediaStore();
   const deleted = new Set(st.deletedIds || []);
-  const isGh = window.location.origin.includes('github.io');
+  const isGh = isStaticOnlyOrigin();
 
   // 1. Same-origin Mac or direct Tunnel page
   if (!isGh) {
@@ -7170,7 +7173,7 @@ function renderMediaVault() {
   if (isConv) {
     const frame = $('#p2r3ConverterFrame');
     if (frame && !frame.getAttribute('src')) {
-      const isGhHost = window.location.origin.includes('github.io');
+      const isGhHost = isStaticOnlyOrigin();
       const srcUrl = !isGhHost ? '/p2r3/' : (_lastLiveMediaEndpoint ? `${_lastLiveMediaEndpoint}/p2r3/` : 'https://p2r3.github.io/convert/');
       frame.setAttribute('src', srcUrl);
     }
@@ -7268,8 +7271,8 @@ function renderMediaVault() {
       st.items = (st.items || []).filter(x => x.id !== id);
       saveClientMediaStore(st);
       await deleteBlobFromIdb(id);
-      const delBase = !window.location.origin.includes('github.io') ? '' : _lastLiveMediaEndpoint;
-      if (delBase !== '' || !window.location.origin.includes('github.io')) {
+      const delBase = !isStaticOnlyOrigin() ? '' : _lastLiveMediaEndpoint;
+      if (delBase !== '' || !isStaticOnlyOrigin()) {
         await fetch(`${delBase}/api/media/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'ngrok-skip-browser-warning': 'true' } }).catch(() => {});
       }
       await fetchMediaVaultItems();
@@ -7410,8 +7413,8 @@ async function stageConvertedFileIntoQueue(convFile) {
   }
   recordClientMedia({ name: convFile.name, sender: 'user', category: 'converted', mime: convFile.type, previewUrl, sizeLabel }, convFile);
 
-  const apiBase = !window.location.origin.includes('github.io') ? '' : _lastLiveMediaEndpoint;
-  if (!window.location.origin.includes('github.io') || apiBase) {
+  const apiBase = !isStaticOnlyOrigin() ? '' : _lastLiveMediaEndpoint;
+  if (!isStaticOnlyOrigin() || apiBase) {
     try {
       const b64 = await new Promise((res, rej) => {
         const r = new FileReader();
@@ -7507,7 +7510,7 @@ async function runQuickConvert(srcFile, targetFmt) {
     }
 
     // 3. Server / Mac Tunnel Conversion (HEIC, DOCX, PDF -> TXT/MD, RTF, ODT)
-    const eps = !window.location.origin.includes('github.io') ? [''] : await getEffectiveSyncEndpoints();
+    const eps = !isStaticOnlyOrigin() ? [''] : await getEffectiveSyncEndpoints();
     const b64 = await new Promise((res, rej) => {
       const r = new FileReader();
       r.onload = () => res(String(r.result || '').split(',')[1] || '');
@@ -7730,7 +7733,7 @@ async function openFileInViewer(it) {
   }
 
   // Desktop PDF iframe when server/tunnel URL is live
-  if (!isMob && (ext === 'pdf' || it.mime === 'application/pdf') && it.downloadUrl && (!window.location.origin.includes('github.io') || /^https?:\/\//i.test(it.downloadUrl))) {
+  if (!isMob && (ext === 'pdf' || it.mime === 'application/pdf') && it.downloadUrl && (!isStaticOnlyOrigin() || /^https?:\/\//i.test(it.downloadUrl))) {
     bodyEl.style.padding = '8px';
     bodyEl.innerHTML = `<iframe src="${esc(it.downloadUrl)}" title="${esc(it.name)}"></iframe>`;
     return;
@@ -7769,7 +7772,7 @@ async function openFileInViewer(it) {
     } catch {}
   }
   if (it.fullText || it.snippet) {
-    if (it.downloadUrl && !it.fullText && (!window.location.origin.includes('github.io') || /^https?:\/\//i.test(it.downloadUrl))) {
+    if (it.downloadUrl && !it.fullText && (!isStaticOnlyOrigin() || /^https?:\/\//i.test(it.downloadUrl))) {
       try {
         const r = await fetch(it.downloadUrl, { headers: { 'ngrok-skip-browser-warning': 'true' } });
         if (r.ok && !/pdf/i.test(r.headers.get('content-type') || '')) {
@@ -7868,7 +7871,7 @@ function renderFilesVault() {
       if (!it) return;
       $('#filesVaultModal')?.classList.add('hidden');
       let textBody = it.fullText || it.snippet || '';
-      if (!textBody && it.downloadUrl && !/\.pdf$/i.test(it.name || '') && (!window.location.origin.includes('github.io') || /^https?:\/\//i.test(it.downloadUrl))) {
+      if (!textBody && it.downloadUrl && !/\.pdf$/i.test(it.name || '') && (!isStaticOnlyOrigin() || /^https?:\/\//i.test(it.downloadUrl))) {
         try {
           const r = await fetch(it.downloadUrl, { headers: { 'ngrok-skip-browser-warning': 'true' } });
           if (r.ok) textBody = (await r.text()).slice(0, 60000);
@@ -7889,8 +7892,8 @@ function renderFilesVault() {
       st.items = (st.items || []).filter(x => x.id !== id);
       saveClientMediaStore(st);
       await deleteBlobFromIdb(id);
-      const delBase = !window.location.origin.includes('github.io') ? '' : _lastLiveMediaEndpoint;
-      if (delBase !== '' || !window.location.origin.includes('github.io')) {
+      const delBase = !isStaticOnlyOrigin() ? '' : _lastLiveMediaEndpoint;
+      if (delBase !== '' || !isStaticOnlyOrigin()) {
         await fetch(`${delBase}/api/media/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'ngrok-skip-browser-warning': 'true' } }).catch(() => {});
       }
       await fetchMediaVaultItems();
@@ -8286,7 +8289,7 @@ if ('caches' in window) {
   }).catch(() => {});
 }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js?v=1797687826032', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('./sw.js?v=1798210835531', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
   }).catch(() => {});
 }
@@ -8520,7 +8523,7 @@ async function fetchRelayedCloudMessages() {
 async function getEffectiveSyncEndpoints() {
   const endpoints = [];
   const origin = window.location.origin;
-  const isGh = origin && origin.includes('github.io');
+  const isGh = isStaticOnlyOrigin();
 
   if (!isGh && origin && origin.startsWith('http')) {
     endpoints.push(origin.replace(/\/+$/, ''));
@@ -8942,7 +8945,7 @@ if ($('#vtFileInput')) {
   // 2. Quietly hydrate latest server / cloud state in background — ONLY touch chat DOM if genuinely newer messages exist!
   try {
     let loadedState = null;
-    if (!window.location.origin.includes('github.io')) {
+    if (!isStaticOnlyOrigin()) {
       try {
         const sRes = await fetch('/api/state', { cache: 'no-store' });
         if (sRes && sRes.ok) loadedState = await sRes.json();
@@ -8972,7 +8975,7 @@ if ($('#vtFileInput')) {
       // Preserve local provider/model preference on mobile if already set
       const prevSettings = state?.settings || cachedVault?.settings || {};
       state = loadedState;
-      if (window.location.origin.includes('github.io') && prevSettings.provider) {
+      if (isStaticOnlyOrigin() && prevSettings.provider) {
         state.settings = Object.assign({}, loadedState.settings || {}, {
           provider: prevSettings.provider,
           model: prevSettings.model || loadedState.settings?.model || ''
@@ -9021,7 +9024,7 @@ if ($('#vtFileInput')) {
   renderBrain();
   updateLastInChatStatus();
   syncModelQuickSelect();
-  if (!state.settings?.hasKey && !state.settings?.directKey && state.settings?.provider !== 'ollama' && !window.location.origin.includes('github.io')) {
+  if (!state.settings?.hasKey && !state.settings?.directKey && state.settings?.provider !== 'ollama' && !isStaticOnlyOrigin()) {
     openSettings();
   }
   if (window.innerWidth > 860 && !cachedVault) {

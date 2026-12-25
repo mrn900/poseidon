@@ -39,30 +39,6 @@
       "id": "gemini-3.1-pro-preview",
       "label": "Gemini 3.1 Pro",
       "tag": "Paid Billing Tier"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-4-helium",
-      "label": "Gemini 4 Helium",
-      "tag": "Live"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free on Google AI Studio (~$0.004/msg if billed)",
-      "desc": "Fast everyday Gemini model with live thinking enabled. Reads all 83 Codex books + NLT Bible quickly at zero cost.",
-      "id": "gemini-helium",
-      "label": "Gemini Helium",
-      "tag": "Live"
-    },
-    {
-      "costPerChat": "Free",
-      "priceDetail": "Free tier (~$0.001/msg if billed)",
-      "desc": "Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.",
-      "id": "gemini-3.1-flash-lite-preview",
-      "label": "Gemini 3.1 Flash Lite Preview",
-      "tag": "Fast"
     }
   ],
   "openai": [
@@ -250,10 +226,9 @@
     }
   ],
   "liveFetched": {
-    "gemini": true,
     "openai": true
   },
-  "updatedAt": "2026-12-19T13:43:47.689Z",
+  "updatedAt": "2026-12-25T15:00:37.526Z",
   "activeProvider": "gemini",
   "activeModel": "gemini-3-flash-preview",
   "keyStatus": {
